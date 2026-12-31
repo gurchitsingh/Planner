@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { addDays, fmt, mondayOf, periodOf, rangeOf, shiftPeriod, shortDate } from '../lib/dates.ts';
 import { allEvents, eventsOn, upcoming, type Listed } from '../lib/events.ts';
+import { settingsFor } from '../lib/plan.ts';
 import { Cols, FormTop, Remove, newId, type ViewProps } from './ui.tsx';
 
 const clock12 = (t: string) => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
@@ -10,15 +11,15 @@ const when = (e: Listed, today: string) => [
   e.time ? clock12(e.time) : '', e.to && e.to !== e.date ? `until ${shortDate(e.to)}` : '', e.place ?? '',
 ].filter(Boolean).join(', ');
 
-export function Agenda({ list, today, onEdit, onRemove }: { list: Listed[]; today: string; onEdit?: (e: Listed) => void; onRemove?: (id: string) => void }) {
+export function Agenda({ list, today, onEdit, onRemove, includeExams }: { list: Listed[]; today: string; onEdit?: (e: Listed) => void; onRemove?: (id: string) => void; includeExams?: boolean }) {
   return (
     <ul className="agenda">{list.map((e) => (
       <li key={e.id}>
         <time dateTime={e.date}><small>{fmt(e.date, { month: 'short' })}</small><b>{Number(e.date.slice(8))}</b><small>{fmt(e.date, { weekday: 'short' })}</small></time>
         <div><h3>{e.title}</h3>{when(e, today) && <p>{when(e, today)}</p>}</div>
-        {e.own && (onEdit || onRemove) && <span className="acts">
+        {(e.own || includeExams) && <span className="acts">
           {onEdit && <button className="link" aria-label={`Edit ${e.title}`} onClick={() => onEdit(e)}>Edit</button>}
-          {onRemove && <Remove what={e.title} onClick={() => onRemove(e.id)} />}
+          {e.own && onRemove && <Remove what={e.title} onClick={() => onRemove(e.id)} />}
         </span>}
       </li>))}</ul>
   );
@@ -46,6 +47,41 @@ export function EventForm({ date, event, change, onDone, onSaved }: { date: stri
   );
 }
 
+function CalendarEditor({ doc, today, change }: ViewProps) {
+  const [open, setOpen] = useState(false);
+  const [event, edit] = useState<Listed>();
+  const close = () => edit(undefined);
+  if (event?.own) return <EventForm date={event.date} event={event} change={change} onDone={close} />;
+  if (event) {
+    const cfa = event.id === 'cfa-exam';
+    const save = (e: FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      const f = new FormData(e.currentTarget);
+      const from = String(f.get('from')), to = String(f.get('to')), name = String(f.get('name')).trim();
+      const settings = { ...settingsFor(doc, today) };
+      if (cfa) settings.cfaExamDate = from;
+      else {
+        if (!name || to < from) return;
+        settings.exams = { ...settings.exams, [event.id.slice(5)]: { name, from, to } };
+      }
+      change([{ p: ['settings', today], v: settings }]);
+      close();
+    };
+    return <form className="stack" onSubmit={save}>
+      <FormTop title="Edit exam" onBack={close} />
+      {cfa ? <h3>{event.title}</h3> : <label>Exam name<input name="name" required pattern=".*\S.*" maxLength={60} defaultValue={event.title} /></label>}
+      <label>Date<input name="from" type="date" required defaultValue={event.date}
+        onChange={e => { const end = e.target.form?.elements.namedItem('to') as HTMLInputElement | null; if (end) end.min = e.target.value; }} /></label>
+      {!cfa && <label>Until<input name="to" type="date" required min={event.date} defaultValue={event.to} /></label>}
+      <button className="main">Save changes</button>
+    </form>;
+  }
+  return <>
+    <button className="second" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Done' : 'Edit calendar'}</button>
+    {open && <Agenda includeExams list={allEvents(doc, today)} today={today} onEdit={edit} onRemove={id => change([{ p: ['events', id], v: null }])} />}
+  </>;
+}
+
 export function ComingUp({ doc, today, change, onCalendar }: ViewProps & { onCalendar: () => void }) {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Listed>();
@@ -55,6 +91,7 @@ export function ComingUp({ doc, today, change, onCalendar }: ViewProps & { onCal
   return <>
     {next.length ? <Agenda list={next} today={today} onEdit={setEditing} /> : <p>Nothing coming up.</p>}
     <div className="two"><button className="second" onClick={() => setAdding(true)}>Add</button><button className="second" onClick={onCalendar}>See month</button></div>
+    <CalendarEditor {...{ doc, today, change }} />
   </>;
 }
 
@@ -79,6 +116,7 @@ export default function Calendar({ doc, today, change }: ViewProps) {
               aria-label={`${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}, ${n} ${n === 1 ? 'appointment' : 'appointments'}`}>{Number(d.slice(8))}</button>);
         })}
       </div>
+      <CalendarEditor {...{ doc, today, change }} />
       </section><section className="glass">
       <h2>{fmt(day, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
       {editing ? <EventForm key={editing.id} event={editing} date={editing.date} change={change} onSaved={setDay} onDone={() => setEditing(null)} />
