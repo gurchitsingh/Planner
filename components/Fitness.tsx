@@ -61,7 +61,7 @@ export default function Fitness({ doc, today, change }: ViewProps) {
   };
   return (
     <>
-      {!adding && <div className="board fit"><div className="a"><Workouts {...{ doc, today, change }} /></div><div className="wide"><Days {...{ doc, today, change }} /></div><div className="b"><section className="glass centered">
+      {!adding && <div className="board fit training"><div className="a"><Workouts {...{ doc, today, change }} /></div><div className="wide"><Days {...{ doc, today, change }} /></div><div className="b"><section className="glass centered">
         <h2>{dates.length ? 'Monthly fitness update' : 'Your fitness baseline'}</h2>
         {overall !== null && <div className="score"><Ring value={overall * 10}><strong>{overall.toFixed(1)}</strong><span className="unseen">out of 10</span></Ring></div>}
         <button className={update.due || !dates.length ? 'main' : 'second'} onClick={() => { setDate(today); setAdding(true); scrollTo(0, 0); }}>{dates.length ? 'Add update' : 'Add baseline'}</button>

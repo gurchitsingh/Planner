@@ -15,6 +15,14 @@ function loadPlanner(file: { text: string } | null): Doc {
     doc.events = { ...JSON.parse(schedule), ...doc.events };
     doc.importedJanuarySchedule = true;
   }
+  if (doc.importedJanuarySchedule && doc.events) {
+    for (const day of ['06', '08', '11', '13', '18', '20', '22']) {
+      const key = 'sem3-' + day, event = doc.events[key];
+      if (event?.title === 'Semester 3 end-term exam' && event.date === '2027-01-' + day && Object.keys(event).length === 2) {
+        delete doc.events[key];
+      }
+    }
+  }
   return doc;
 }
 
