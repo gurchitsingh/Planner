@@ -8,10 +8,20 @@ export const dynamic = 'force-dynamic';
 const MOST = 1700;
 const headers = { 'Cache-Control': 'no-store' };
 
+function loadPlanner(file: { text: string } | null): Doc {
+  const doc: Doc = file ? JSON.parse(file.text) : seedDoc();
+  const schedule = process.env.PLANNER_JAN27_EVENTS;
+  if (schedule && !doc.importedJanuarySchedule) {
+    doc.events = { ...JSON.parse(schedule), ...doc.events };
+    doc.importedJanuarySchedule = true;
+  }
+  return doc;
+}
+
 export async function GET() {
   if ((await status()) !== 'in') return Response.json({ error: 'Log in first.' }, { status: 401 });
   const f = await read('planner.json');
-  return Response.json(f ? JSON.parse(f.text) : seedDoc(), { headers });
+  return Response.json(loadPlanner(f), { headers });
 }
 
 export async function POST(req: Request) {
@@ -21,7 +31,7 @@ export async function POST(req: Request) {
   if (!validOps(ops)) return Response.json({ error: 'Those changes could not be read.' }, { status: 400 });
   for (let i = 0; i < 6; i++) {
     const f = await read('planner.json');
-    const month = new Date().toISOString().slice(0, 7), old: Doc = f ? JSON.parse(f.text) : seedDoc();
+    const month = new Date().toISOString().slice(0, 7), old = loadPlanner(f);
     const n = old.saves?.month === month ? old.saves.n + 1 : 1;
     if (n > MOST) return Response.json({ error: 'Saving is paused until next month to stay on the free plan.' }, { status: 503 });
     const doc: Doc = { ...applyOps(old, ops), saves: { month, n } };

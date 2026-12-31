@@ -46,6 +46,7 @@ export type Doc = {
   thoughts?: Record<string, Thought>;
   content?: Record<string, Piece>;
   events?: Record<string, Event>;
+  importedJanuarySchedule?: boolean;
   food?: Record<string, Food>; // keyed by date
   gym?: { weeks?: Record<string, Record<string, Split>>; moves?: Record<string, string> };
   saves?: { month: string; n: number }; // counted by the server, to stay inside the free storage plan

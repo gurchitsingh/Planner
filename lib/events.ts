@@ -8,7 +8,9 @@ export function allEvents(doc: Doc, today: string): Listed[] {
   const s = settingsFor(doc, today);
   const list: Listed[] = [
     ...Object.entries(doc.events ?? {}).map(([id, e]) => ({ ...e, id, own: true })),
-    ...Object.entries(s.exams).map(([id, e]) => ({ id: 'exam-' + id, title: e.name, date: e.from, to: e.to, own: false })),
+    ...Object.entries(s.exams).filter(([id, e]) =>
+      !(doc.importedJanuarySchedule && id === 'sem3' && e.name === 'Semester 3 exams' && e.to === '2027-01-22')
+    ).map(([id, e]) => ({ id: 'exam-' + id, title: e.name, date: e.from, to: e.to, own: false })),
     { id: 'cfa-exam', title: 'CFA Level 1 exam', date: s.cfaExamDate, own: false },
   ];
   return list.sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? '')));
