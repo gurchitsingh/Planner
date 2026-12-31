@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { TINTS, tint } from '../lib/colour.ts';
 import type { Thought } from '../lib/plan.ts';
 import { useSaved } from './device.ts';
-import { Cols, FormTop, Remove, Write, newId, type ViewProps } from './ui.tsx';
+import { FormTop, Remove, Write, newId, type ViewProps } from './ui.tsx';
 
 const when = (at: number) => new Date(at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const COLOURS = Object.values(TINTS);
@@ -50,7 +50,7 @@ export default function Thoughts({ doc, change }: ViewProps) {
   };
   const remove = (id: string) => { setOpen(null); change([{ p: ['thoughts', id], v: null }]); };
   return (
-    <Cols>
+    <div className="thoughts">
       <form className="glass lift capture" onSubmit={save}>
         <label htmlFor="thought">What do you want to remember?</label>
         <textarea id="thought" value={draft} maxLength={6000} placeholder="Approach this client by showing them a demo first" onChange={(e) => setDraft(e.target.value)} />
@@ -62,6 +62,6 @@ export default function Thoughts({ doc, change }: ViewProps) {
         <li key={id} className={id === added ? 'new' : undefined} style={tint(colourOf(t))}><button onClick={() => setOpen(id)}><span>{t.text}</span><small>{when(t.at)}</small></button></li>))}</ul>)}</div>}
       {open && doc.thoughts?.[open] && <Open key={open} t={doc.thoughts[open]} onClose={() => setOpen(null)} onRemove={() => remove(open)} onSave={(text) => change([{ p: ['thoughts', open, 'text'], v: text }])} />}
       </>
-    </Cols>
+    </div>
   );
 }

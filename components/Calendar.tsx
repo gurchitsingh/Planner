@@ -11,16 +11,15 @@ const when = (e: Listed, today: string) => [
   e.time ? clock12(e.time) : '', e.to && e.to !== e.date ? `until ${shortDate(e.to)}` : '', e.place ?? '',
 ].filter(Boolean).join(', ');
 
-export function Agenda({ list, today, onEdit, onRemove, includeExams }: { list: Listed[]; today: string; onEdit?: (e: Listed) => void; onRemove?: (id: string) => void; includeExams?: boolean }) {
+export function Agenda({ list, today, onEdit, onRemove }: { list: Listed[]; today: string; onEdit?: (e: Listed) => void; onRemove?: (id: string) => void }) {
   return (
     <ul className="agenda">{list.map((e) => (
       <li key={e.id}>
         <time dateTime={e.date}><small>{fmt(e.date, { month: 'short' })}</small><b>{Number(e.date.slice(8))}</b><small>{fmt(e.date, { weekday: 'short' })}</small></time>
-        <div><h3>{e.title}</h3>{when(e, today) && <p>{when(e, today)}</p>}</div>
-        {(e.own || includeExams) && <span className="acts">
+        <div><div className="appointment-title"><h3>{e.title}</h3>
           {onEdit && <button className="link" aria-label={`Edit ${e.title}`} onClick={() => onEdit(e)}>Edit</button>}
-          {e.own && onRemove && <Remove what={e.title} onClick={() => onRemove(e.id)} />}
-        </span>}
+        </div>{when(e, today) && <p>{when(e, today)}</p>}
+        {e.own && onRemove && <Remove what={e.title} onClick={() => onRemove(e.id)} />}</div>
       </li>))}</ul>
   );
 }
@@ -47,12 +46,7 @@ export function EventForm({ date, event, change, onDone, onSaved }: { date: stri
   );
 }
 
-function CalendarEditor({ doc, today, change }: ViewProps) {
-  const [open, setOpen] = useState(false);
-  const [event, edit] = useState<Listed>();
-  const close = () => edit(undefined);
-  if (event?.own) return <EventForm date={event.date} event={event} change={change} onDone={close} />;
-  if (event) {
+function ExamForm({ doc, today, change, event, close, onSaved }: ViewProps & { event: Listed; close: () => void; onSaved?: (date: string) => void }) {
     const cfa = event.id === 'cfa-exam';
     const save = (e: FormEvent<HTMLFormElement>) => {
       e.preventDefault();
@@ -65,6 +59,7 @@ function CalendarEditor({ doc, today, change }: ViewProps) {
         settings.exams = { ...settings.exams, [event.id.slice(5)]: { name, from, to } };
       }
       change([{ p: ['settings', today], v: settings }]);
+      onSaved?.(from);
       close();
     };
     return <form className="stack" onSubmit={save}>
@@ -76,15 +71,22 @@ function CalendarEditor({ doc, today, change }: ViewProps) {
       <button className="main">Save changes</button>
     </form>;
   }
+function CalendarEditor({ doc, today, change }: ViewProps) {
+  const [open, setOpen] = useState(false);
+  const [event, edit] = useState<Listed>();
+  const close = () => edit(undefined);
+  if (event?.own) return <EventForm date={event.date} event={event} change={change} onDone={close} />;
+  if (event) return <ExamForm {...{ doc, today, change, event, close }} />;
   return <>
     <button className="second" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Done' : 'Edit calendar'}</button>
-    {open && <Agenda includeExams list={allEvents(doc, today)} today={today} onEdit={edit} onRemove={id => change([{ p: ['events', id], v: null }])} />}
+    {open && <Agenda list={allEvents(doc, today)} today={today} onEdit={edit} onRemove={id => change([{ p: ['events', id], v: null }])} />}
   </>;
 }
 
 export function ComingUp({ doc, today, change, onCalendar }: ViewProps & { onCalendar: () => void }) {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Listed>();
+  if (editing && !editing.own) return <ExamForm {...{ doc, today, change }} event={editing} close={() => setEditing(undefined)} />;
   if (adding || editing) return <EventForm date={editing?.date ?? today} event={editing} change={change}
     onDone={() => { setAdding(false); setEditing(undefined); }} />;
   const next = upcoming(allEvents(doc, today), today, 3);
@@ -119,7 +121,7 @@ export default function Calendar({ doc, today, change }: ViewProps) {
       <CalendarEditor {...{ doc, today, change }} />
       </section><section className="glass">
       <h2>{fmt(day, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
-      {editing ? <EventForm key={editing.id} event={editing} date={editing.date} change={change} onSaved={setDay} onDone={() => setEditing(null)} />
+      {editing && !editing.own ? <ExamForm {...{ doc, today, change }} event={editing} close={() => setEditing(null)} onSaved={setDay} /> : editing ? <EventForm key={editing.id} event={editing} date={editing.date} change={change} onSaved={setDay} onDone={() => setEditing(null)} />
         : adding ? <EventForm key={day} {...{ date: day, change }} onDone={() => setAdding(false)} /> : <>
         {here.length ? <Agenda list={here} today={today} onEdit={setEditing} onRemove={(id) => change([{ p: ['events', id], v: null }])} /> : <p>Nothing on this day.</p>}
         <button className="second" onClick={() => setAdding(true)}>Add appointment</button>

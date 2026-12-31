@@ -93,7 +93,7 @@ fieldset { border: 0; border-bottom: 1px solid var(--line); padding: 0 0 16px; d
 /* Today's cards */
 .weeks { position: relative; display: grid; grid-template-rows: 24px repeat(7, 12px); grid-auto-columns: 12px; gap: 4px; margin-inline: -24px; padding: 0 24px 4px; overflow-x: auto; scrollbar-width: none; } .weeks::-webkit-scrollbar { display: none; } .weeks small { grid-row: 1; width: 0; white-space: nowrap; font: var(--xs); color: var(--soft); } .weeks i { border-radius: 4px; } .weeks .now { outline: 2px solid #fff; outline-offset: 1px; } .weeks .pick { outline: 2px solid var(--soft); outline-offset: 1px; }
 [data-level='0'] { background-color: rgba(255, 255, 255, .1); } [data-level='1'] { background-color: color-mix(in srgb, var(--tint) 26%, #17191c); } [data-level='2'] { background-color: color-mix(in srgb, var(--tint) 46%, #17191c); } [data-level='3'] { background-color: color-mix(in srgb, var(--tint) 70%, #17191c); } [data-level='4'] { background-color: var(--tint); }
-.agenda li { display: grid; grid-template-columns: 56px 1fr auto; gap: 16px; align-items: center; } .agenda li + li { margin-top: 16px; } .agenda .acts { grid-column: 2 / -1; display: flex; align-items: center; gap: 24px; margin-top: -8px; } .agenda time { display: grid; justify-items: center; padding: 5px 0 3px; border-radius: 12px; background: var(--tile); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16); } .agenda b { font: var(--lg); font-weight: 700; } .agenda small { font: var(--xs); color: var(--soft); }
+.agenda li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; align-items: center; } .agenda li + li { margin-top: 16px; } .appointment-title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .agenda li > div { min-width: 0; overflow-wrap: anywhere; } .agenda time { display: grid; justify-items: center; padding: 5px 0 3px; border-radius: 12px; background: var(--tile); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16); } .agenda b { font: var(--lg); font-weight: 700; } .agenda small { font: var(--xs); color: var(--soft); }
 .slots { display: flex; gap: 8px; } .slots i { width: 24px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .14); transition: background .4s; } .slots [data-first=true] { width: 48px; } .slots [data-on=true] { background: var(--good); }
 .pieces li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 8px 0; } .pieces h3 { overflow-wrap: anywhere; }
 .fix { padding: 0 8px; font: var(--md); color: var(--ink); text-align: center; }
@@ -269,3 +269,12 @@ option { background: #26282c; }
 .board > .b { display: flex; flex-direction: column; gap: 24px; } .board > .b > .glass { height: auto; flex: 1 0 auto; }
 .food > .second:nth-last-child(2) { margin-bottom: 16px; } @media (max-width: 350px) { .lines input[type=time] { margin-right: 0; } }
 form > h1 { text-align: center; }
+
+.thoughts { max-width: 640px; margin-inline: auto; }
+.thoughts > * + *, .agenda + .two, .second + .agenda { margin-top: 16px; }
+@media (max-width: 399px) {
+  .lines .line { flex-wrap: wrap; gap: 4px 12px; }
+  .lines .line .edit { margin-left: auto; }
+  .lines input[type=time] { margin-right: 0; }
+}
+@media (min-width: 1000px) { .page:has(> .thoughts) { padding-right: 112px; } }
