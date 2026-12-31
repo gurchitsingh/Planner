@@ -19,7 +19,7 @@ import { Cols, Count, DayBar, Fold, Hero, Meter, NumberBox, Write, hours, num, t
 import WeekMap from './WeekMap.tsx';
 import { Moves } from './Workouts.tsx';
 
-export type Openers = { onFocus: (r: FocusRun) => void; onPaath: (set: 'nitnem' | 'rehras' | 'nightpaath') => void; onReview: (p: Period) => void; onCalendar: () => void; onFitness: () => void; onIdeal: (p: Period) => void };
+export type Openers = { onFocus: (r: FocusRun) => void; onReview: (p: Period) => void; onCalendar: () => void; onFitness: () => void; onIdeal: (p: Period) => void };
 
 const GROUPS = { morning: 'Morning', free: 'Free time', allday: 'All day', evening: 'Evening', night: 'Night' };
 
@@ -34,7 +34,7 @@ function headline(score: number, locked: boolean, past: boolean) {
   return past ? 'Nothing ticked.' : 'Ready when you are.';
 }
 
-function Row({ t, date, doc, change, locked, live, onFocus, onPaath }: Pick<Openers, 'onFocus' | 'onPaath'> & { t: Task; date: string; locked: boolean; live: boolean } & Pick<ViewProps, 'doc' | 'change'>) {
+function Row({ t, date, doc, change, locked, live, onFocus }: Pick<Openers, 'onFocus'> & { t: Task; date: string; locked: boolean; live: boolean } & Pick<ViewProps, 'doc' | 'change'>) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const log = doc.days[date] ?? {};
@@ -57,7 +57,6 @@ function Row({ t, date, doc, change, locked, live, onFocus, onPaath }: Pick<Open
   const long = t.id === 'app'; // building and marketing notes get a full-width box
   const study = t.kind === 'amount' && t.group === 'free' && t.id !== 'calls';
   const counted = t.id === 'steps' || t.id === 'naam'; // typed in several times a day, and added up
-  const parts = PAATH_PARTS.filter(([id]) => log.parts?.[id]).length;
 
   return (
     <li className={done ? 'row done' : 'row'}>
@@ -90,8 +89,6 @@ function Row({ t, date, doc, change, locked, live, onFocus, onPaath }: Pick<Open
         {study && <p className="time"><b>{hours(value)}</b> of {hours(t.target!)} studied</p>}
         {live && t.group === 'free' && t.id !== 'calls' && <button className={study ? 'go first' : 'go'} onClick={() => onFocus({ task: t.id, name: t.name, hours: t.kind === 'amount', date, ...lastSession(), used: 0, startedAt: null })}>Focus timer</button>}
         {study && !locked && <button className="link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Enter time myself'}</button>}
-        {live && t.id === 'paath' && <button className={done ? 'go' : 'go first'} onClick={() => onPaath('nitnem')}>{parts && !done ? 'Continue Nitnem' : 'Start Nitnem'}</button>}
-        {live && (t.id === 'rehras' || t.id === 'nightpaath') && <button className="go" onClick={() => onPaath(t.id as 'rehras' | 'nightpaath')}>Read</button>}
         {counted && (
           <form className="count-in" onSubmit={(e) => { e.preventDefault(); const box = e.currentTarget.elements.namedItem('more') as HTMLInputElement; const n = Number(box.value.replace(/,/g, '')); if (n > 0) bump(n); box.value = ''; box.blur(); }}>
             <p className="time"><NumberBox label={`${t.name}, total today`} value={value} onSave={(n) => set(n || null)} /> of {num(t.target!)} {t.unit}</p>
@@ -120,7 +117,7 @@ const extrasLeft = (doc: ViewProps['doc'], date: string) => (readingBonus(doc, d
 const leftIn = (doc: ViewProps['doc'], date: string, tasks: Task[]) => tasks.filter((t) => taskFraction(doc, date, t) < 1 && !(t.kind === 'gym' && splitFor(doc, date) === 'rest')).length;
 
 /** Opens the part of the day it is now. A part closes itself once everything in it is done, and the next one with something left opens. */
-function Checklist({ doc, date, change, locked, live, hour, onFocus, onPaath, way, coming, content, map }: Pick<ViewProps, 'doc' | 'change'> & Pick<Openers, 'onFocus' | 'onPaath'> & { date: string; locked: boolean; live: boolean; hour: number; way: number; coming: ReactNode; content: ReactNode; map: ReactNode }) {
+function Checklist({ doc, date, change, locked, live, hour, onFocus, way, coming, content, map }: Pick<ViewProps, 'doc' | 'change'> & Pick<Openers, 'onFocus'> & { date: string; locked: boolean; live: boolean; hour: number; way: number; coming: ReactNode; content: ReactNode; map: ReactNode }) {
   const { tasks } = planFor(doc, date);
   const left = Object.fromEntries(ORDER.map((g) => [g, leftIn(doc, date, tasks.filter((t) => t.group === g)) + (g === 'night' ? extrasLeft(doc, date) : 0)])) as Record<Group, number>;
   /** The part to open: now, else the next one with something left, else an earlier one that was missed. */
@@ -145,7 +142,7 @@ function Checklist({ doc, date, change, locked, live, hour, onFocus, onPaath, wa
   const listOf = (g: Group) => tasks.filter((t) => t.group === g);
   const all = (g: Group) => listOf(g).length + (g === 'night' ? 2 : 0);
   const count = (g: Group) => left[g] ? <>{live && g === part && <em>Now</em>}{all(g) - left[g]} of {all(g)}{!wide && ' done'}</> : <><svg className="ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>All done</>;
-  const rows = (g: Group) => <ul className="rows">{listOf(g).map((t) => <Row key={t.id} {...{ t, date, doc, change, locked, live, onFocus, onPaath }} />)}
+  const rows = (g: Group) => <ul className="rows">{listOf(g).map((t) => <Row key={t.id} {...{ t, date, doc, change, locked, live, onFocus }} />)}
     {g === 'night' && <><ReadingRow {...{ doc, date, change, locked }} /><ScreenRow {...{ doc, date, change, locked }} /></>}</ul>;
   const chosen = open[open.length - 1] ?? part, step = useWay(ORDER.indexOf(chosen));
 
@@ -191,7 +188,7 @@ export default function Today({ doc, today, hour, change, ...openers }: ViewProp
         <ul className="rows shelf">{reports.map(({ p, score: s }) => <li key={p.key}><button onClick={() => openers.onIdeal(p)}><b>{spanName(p)}</b><strong>{ten(s)}</strong><Meter part={s / 100} /></button></li>)}</ul></section>}
       {fixes.map(([t, fix]) => fix && <p key={t} className="fix"><b>This {t}'s fix:</b> {fix}</p>)}
 
-      <Checklist key={date} {...{ doc, date, change, locked, live: date === today, hour, way, onFocus: openers.onFocus, onPaath: openers.onPaath }}
+      <Checklist key={date} {...{ doc, date, change, locked, live: date === today, hour, way, onFocus: openers.onFocus }}
         content={date === today && <Content {...{ doc, today, change }} />} coming={date === today && <section className="glass"><h2>Coming up</h2><ComingUp {...{ doc, today, change }} onCalendar={openers.onCalendar} /></section>}
         map={date === today && <WeekMap doc={doc} today={today} />} />
       <datalist id="topics">{Object.values(doc.topics ?? {}).filter((t) => t.stage < 3).sort((a, b) => a.order - b.order).map((t) => <option key={t.name} value={t.name} />)}</datalist>

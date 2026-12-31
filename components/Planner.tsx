@@ -118,7 +118,7 @@ function Screens({ start, hour, setHour }: { start?: Start; hour: number; setHou
       <main className="view" key={tab} ref={main} style={{ '--way': moved.tab ? moved.way : 0, '--lag': moved.tab ? '.1s' : '0s' } as CSSProperties}>
         {PAGES[tab] && <header className="top"><h1 className="unseen">{tab}</h1><Pick className="pages" label={`${tab} pages`} options={PAGES[tab].map((p) => [p, p] as const)} value={page!} onPick={(p) => show(tab, p)} /></header>}
         <div className="page" key={page} style={{ '--way': moved.way, '--lag': moved.way ? '.1s' : '0s' } as CSSProperties}>
-        {tab === 'Today' && <Today {...props} hour={hour} onReview={onReview} onCalendar={() => show('Plan', 'Calendar')} onFitness={() => show('Fitness', 'Training')} onIdeal={(at) => { setReport(at); show('Progress', 'Ideal', at); }} onPaath={(view) => setOpen({ view, date: today })}
+        {tab === 'Today' && <Today {...props} hour={hour} onReview={onReview} onCalendar={() => show('Plan', 'Calendar')} onFitness={() => show('Fitness', 'Training')} onIdeal={(at) => { setReport(at); show('Progress', 'Ideal', at); }}
           onFocus={(r) => { if (!focus) setFocus(r); setOpen({ view: 'focus' }); }} />}
         {page === 'Scores' && <Progress {...props} onReview={onReview} />}
         {page === 'Ideal' && <Ideal {...{ doc, today }} at={report} />}
