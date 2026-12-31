@@ -1,0 +1,9 @@
+import type { MetadataRoute } from 'next';
+
+export default function manifest(): MetadataRoute.Manifest {
+  return {
+    name: 'Planner 2027', short_name: 'Planner', start_url: '/', display: 'standalone',
+    background_color: '#0b0c0d', theme_color: '#0b0c0d',
+    icons: [{ src: '/apple-icon', sizes: '180x180', type: 'image/png' }],
+  };
+}

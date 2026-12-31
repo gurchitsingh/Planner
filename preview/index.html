@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planner 2027 design preview</title>
+<meta name="claude:search" content="Clickable iPhone and iPad design preview of a 2027 daily planner app: points checklist, score ring, progress, diary, push pull legs plan, fitness ratings, appointments, plan settings, guided Nitnem, focus timer and Sunday review. Black and grey glass. All data is sample data.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Gurmukhi:wdth,wght@75..125,100..800&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html{color-scheme:dark}
+body{margin:0;height:100dvh;overflow:hidden;background:#060607;color:#fff;font:400 17px/1.45 'Anek Gurmukhi',system-ui,sans-serif;display:grid;grid-template-columns:15rem minmax(0,1fr);gap:1.5rem;padding:1.5rem}
+h1{font-size:2.25rem;line-height:1.05;margin:0;font-stretch:88%}
+p{margin:.6rem 0 1rem;color:#a9acb1}
+.side{overflow:auto;scrollbar-width:none}
+nav{display:grid;gap:.1rem}
+nav a{color:#a9acb1;text-decoration:none;padding:.55rem 1rem .35rem;border-radius:99px;min-height:40px}
+nav a[aria-current]{background:#27292c;color:#fff;font-weight:600}
+.devices{display:grid;gap:4px;padding:4px;margin-bottom:1rem;border-radius:20px;background:#141517}
+.devices button{font:inherit;color:#a9acb1;background:none;border:0;border-radius:16px;min-height:40px;padding:.2rem 1rem 0;text-align:left;cursor:pointer}
+.devices button[aria-pressed=true]{background:#fff;color:#141517;font-weight:600}
+a:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.room{position:relative;overflow:hidden}
+.device{position:absolute;left:50%;top:50%;transform-origin:0 0;background:#000;box-shadow:0 0 0 2px #3a3d41}
+iframe{display:block;width:100%;height:100%;border:0;background:#0b0c0d}
+.clock,.isle,.bar{position:absolute;z-index:1;pointer-events:none}
+.isle{display:none;top:11px;left:50%;width:124px;height:36px;margin-left:-62px;border-radius:18px;background:#000}
+.clock{font-weight:600;line-height:1}
+.bar{bottom:8px;left:50%;width:140px;height:5px;margin-left:-70px;border-radius:3px;background:#fff}
+[data-device=iphone] .isle{display:block}[data-device=iphone] .clock{top:24px;left:52px}[data-device^=ipad] .clock{top:7px;left:24px;font-size:14px}[data-device^=ipad] .bar{width:280px;margin-left:-140px}
+[data-device=bare] :is(.clock,.isle,.bar){display:none}
+.screen{position:relative;width:100%;height:100%;overflow:hidden;border-radius:inherit}
+.pick,.exit{display:none}
+.exit{position:fixed;z-index:2;top:12px;right:12px;align-items:center;min-height:44px;padding:.2rem 1.1rem 0;border:1px solid #ffffff2e;border-radius:99px;background:#1b1c1ee6;color:#fff;font:inherit;font-size:15px;cursor:pointer}
+@media(max-width:760px){
+body{display:flex;flex-direction:column;gap:0;padding:0}
+.side{display:flex;align-items:center;gap:.5rem;padding:.4rem .75rem}.side h1,.side nav,.side p,.devices{display:none}
+.pick{display:block;flex:1;font:inherit;font-size:16px;min-height:44px;padding:.2rem .7rem 0;border-radius:99px;border:1px solid #3a3d41;background:#27292c;color:#fff}
+.room{flex:1}
+.exit{top:8px;right:8px}}
+body.full{display:block;padding:0}.full .side{display:none}.full .room{height:100%}.full .exit{display:inline-flex}
+</style></head><body>
+<div class="side"><h1>Planner 2027</h1><p>Sample data. Try anything, nothing is saved.</p>
+<div class="devices" role="group" aria-label="Device"></div>
+<nav aria-label="Screens"></nav><select class="pick" id="pick" aria-label="Screen"></select><select class="pick" id="kind" aria-label="Device"></select></div>
+<div class="room"><div class="device"><div class="screen"><span class="clock">9:41</span><i class="isle"></i><i class="bar"></i><iframe title="Planner app" allow="autoplay; screen-wake-lock"></iframe></div></div></div>
+<button class="exit">Exit full screen</button>
+<script>{
+const S=[['today','Today'],['evening','Today, 6 pm'],['night','Today, 9 pm'],['progress','Progress: Scores'],['ideal','Progress: Ideal'],['income','Progress: Income'],['study','Progress: Study'],['past','Progress: Past'],['thoughts','Library: Thoughts'],['diary','Library: Diary'],['fitness','Fitness: Training'],['nutrition','Fitness: Nutrition'],['calendar','Plan: Calendar'],['settings','Plan: Settings'],['focus','Focus timer'],['nitnem','Nitnem'],['review','Sunday review'],['month','Monthly review'],['login','Login']];
+const D={iphone:['iPhone',393,852,55],ipad:['iPad, upright',820,1180,24],ipadwide:['iPad, sideways',1180,820,24],full:['Full screen']};
+const $=q=>document.querySelector(q),nav=$('nav'),pick=$('#pick'),kind=$('#kind'),devs=$('.devices'),box=$('.device'),room=$('.room'),small=matchMedia('(max-width:760px)');
+let device='iphone',before='iphone',shown='';
+nav.innerHTML=S.map(([k,n])=>`<a href="#${k}">${n}</a>`).join('');pick.innerHTML=S.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+kind.innerHTML=Object.entries(D).map(([k,[n]])=>`<option value="${k}">${n}</option>`).join('');devs.innerHTML=Object.entries(D).map(([k,[n]])=>`<button data-k="${k}">${n}</button>`).join('');
+const bare=()=>device==='full'||small.matches&&device==='iphone';
+const fit=()=>{const [,w,h,r]=D[device],W=room.clientWidth,H=room.clientHeight,e=bare()?0:10,full=bare(),s=full?1:Math.min(1,W/(w+2*e+4),H/(h+2*e+4));
+Object.assign(box.style,full?{width:'100%',height:'100%',padding:0,borderRadius:0,transform:'none',left:0,top:0}:{width:w+2*e+'px',height:h+2*e+'px',padding:e+'px',borderRadius:r+e+'px',left:'50%',top:'50%',transform:`scale(${s}) translate(-50%,-50%)`});
+$('.screen').style.borderRadius=full?0:r+'px';box.dataset.device=full?'bare':device};
+const show=()=>{const h=location.hash.slice(1),k=S.some(s=>s[0]===h)?h:'today';for(const a of nav.children)a.toggleAttribute('aria-current',a.hash==='#'+k);for(const b of devs.children)b.setAttribute('aria-pressed',b.dataset.k===device);pick.value=k;kind.value=device;document.body.classList.toggle('full',device==='full');fit();
+const src='app.html#'+k+(device==='full'?small.matches?'/iphone':'':bare()?'':'/'+(device==='iphone'?'iphone':'ipad'));if(src+device===shown)return;shown=src+device;
+const f=$('iframe').cloneNode();f.src=src;$('iframe').replaceWith(f)};
+const use=k=>{if(k==='full'){before=device;try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch{}}else if(document.fullscreenElement)document.exitFullscreen();device=k;show()};
+$('.exit').addEventListener('click',()=>use(before));document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&device==='full')use(before)});
+nav.addEventListener('click',e=>{if(e.target.hash&&e.target.hash===location.hash){shown='';show()}});
+devs.addEventListener('click',e=>{if(e.target.dataset.k)use(e.target.dataset.k)});kind.addEventListener('change',()=>use(kind.value));
+pick.addEventListener('change',()=>{location.hash=pick.value});addEventListener('hashchange',show);addEventListener('resize',show);show();
+}</script></body></html>

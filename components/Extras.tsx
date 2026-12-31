@@ -1,0 +1,84 @@
+'use client';
+import { useState, type FormEvent } from 'react';
+import { TINTS } from '../lib/colour.ts';
+
+import { bookFor, reading, readingBonus, screenCost, screenLimit } from '../lib/extras.ts';
+import { baseScore, settingsFor } from '../lib/plan.ts';
+import { Fold, Meter, NumberBox, hours, newId, num, Remove, typed, type ViewProps } from './ui.tsx';
+
+type Props = Pick<ViewProps, 'doc' | 'change'> & { date: string; locked: boolean };
+const Tick = ({ name, done, part = 0, disabled, onClick }: { name: string; done: boolean; part?: number; disabled: boolean; onClick: () => void }) => (
+  <button className="tick" role="checkbox" aria-checked={done ? true : part > 0 ? 'mixed' : false} aria-label={name} disabled={disabled} onClick={onClick}>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" />
+      {!done && part > 0 && <circle className="part" cx="16" cy="16" r="13" pathLength="100" strokeDasharray={`${part * 100} 100`} transform="rotate(-90 16 16)" />}
+      {done && <path d="M10 16.5l4.2 4.2L22.5 12" />}</svg></button>
+);
+
+export function AddBook({ date, change }: Pick<Props, 'date' | 'change'>) {
+  const save = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget), title = String(f.get('title')).trim(), pages = Math.round(Number(String(f.get('pages')).replace(/,/g, '')));
+    if (!title || !(pages > 0)) return;
+    change([{ p: ['books', newId()], v: { title, pages, added: date } }]);
+    e.currentTarget.reset();
+  };
+  return (
+    <form className="add book" onSubmit={save}>
+      <label>Book name<input name="title" maxLength={140} required autoComplete="off" /></label>
+      <label>Pages<input name="pages" onChange={typed} inputMode="numeric" pattern="[0-9,]*" required autoComplete="off" /></label>
+      <button className="second">Add book</button>
+    </form>
+  );
+}
+
+export function ReadingRow({ doc, date, change, locked }: Props) {
+  const r = bookFor(doc, date), points = settingsFor(doc, date).readPoints;
+  const set = (n: number) => change([{ p: ['days', date, 'read', r!.id], v: Math.min(r!.pages - r!.before, Math.max(0, n)) || null }]);
+  const done = !!r && r.goal > 0 && r.today >= Math.min(8, r.goal);
+  return (
+    <li className={done ? 'row done' : 'row'}>
+      <Tick name="Read before sleep" done={done} part={r ? r.today / Math.max(1, r.goal) : 0} disabled={locked || !r} onClick={() => set(done ? 0 : r!.goal)} />
+      <div className="what"><h3>Read before sleep</h3>
+        {!r ? !locked && <AddBook {...{ date, change }} /> : <>
+          <p className="say">{r.title}</p>
+          <p>{r.left === 0 ? `Finished, all ${num(r.pages)} pages.` : r.today ? `Page ${num(r.before + r.today)} of ${num(r.pages)}` : `Tonight: pages ${num(r.before + 1)} to ${num(r.before + r.goal)} of ${num(r.pages)}`}</p>
+          <div className="stepper"><span className="pill"><button aria-label="Fewer pages" disabled={locked || !r.today} onClick={() => set(r.today - 1)}>−</button>
+            <NumberBox label="Pages read" value={r.today} onSave={(n) => set(n ?? 0)} /><button aria-label="More pages" disabled={locked || !r.left} onClick={() => set(r.today + 1)}>+</button></span><span>of {r.goal} pages</span></div></>}
+      </div>
+      <p className="pts"><b>+{num(readingBonus(doc, date))}</b> of {points}</p>
+    </li>
+  );
+}
+
+export function ScreenRow({ doc, date, change, locked }: Props) {
+  const v = doc.days[date]?.screen, earned = baseScore(doc, date), cost = screenCost(doc, date, earned);
+  const total = Math.round((v ?? 0) * 60), h = Math.floor(total / 60), m = total % 60;
+  const set = (hh: number, mm: number) => change([{ p: ['days', date, 'screen'], v: Math.min(24, hh + Math.min(59, mm) / 60) }]);
+  return (
+    <li className={v !== undefined ? 'row done' : 'row'}>
+      <Tick name="Screen time entered" done={v !== undefined} disabled={locked} onClick={() => change([{ p: ['days', date, 'screen'], v: v === undefined ? 0 : null }])} />
+      <div className="what"><h3>Screen time</h3>
+        {cost > 0 && <p>{hours(v! - screenLimit(doc, date, earned))} over the limit</p>}
+        <div className="stepper hm"><NumberBox label="Screen time, hours" value={v === undefined ? undefined : h} onSave={(n) => set(Math.floor(n ?? 0), m)} /><span>h</span>
+          <NumberBox label="Screen time, minutes" value={v === undefined ? undefined : m} onSave={(n) => set(h, Math.round(n ?? 0))} /><span>min</span></div>
+        <p>Free up to {hours(screenLimit(doc, date, earned))}</p>
+      </div>
+      <p className="pts"><b>{cost ? `−${num(cost)}` : '0'}</b></p>
+    </li>
+  );
+}
+
+export function Books({ doc, today, change }: ViewProps) {
+  const list = Object.entries(doc.books ?? {}).sort((a, b) => b[1].added.localeCompare(a[1].added)).map(([id]) => reading(doc, id, today));
+  const finished = list.filter((r) => !r.left).length;
+  return (
+    <Fold colour={TINTS.night} open title="Books" meta={list.length ? `${finished} finished` : 'None yet'}>
+      {list.length > 0 && <ul className="rows">{list.map((r) => (
+        <li key={r.id} className="goal"><h3>{r.title}</h3>
+          <div className="edit"><span>{r.left ? `${num(r.pages - r.left)} of ${num(r.pages)} pages` : `Finished, ${num(r.pages)} pages`}</span>
+            <Remove what={r.title} onClick={() => change([{ p: ['books', r.id], v: null }])} /></div>
+          <Meter part={(r.pages - r.left) / r.pages} /></li>))}</ul>}
+      <AddBook {...{ date: today, change }} />
+    </Fold>
+  );
+}
