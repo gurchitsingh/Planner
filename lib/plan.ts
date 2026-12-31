@@ -20,6 +20,8 @@ export type Settings = {
   contentPoints: number; contentMorePoints: number;
   screenLow: number; screenHigh: number; readPages: number; readPoints: number;
   stepTarget: number; sleepTarget: number; naamTarget: number;
+  /** Year of birth and grams of protein a day, for the food targets. */
+  born: number; protein: number;
   exams: Record<string, Span>;
   appMonths: string[];
   cfaExamDate: string;
@@ -68,7 +70,7 @@ export const defaultSettings: Settings = {
   callTarget: 15, callBonusAt: 20, callBonusPoints: 2,
   contentPoints: 5, contentMorePoints: 2,
   screenLow: 2, screenHigh: 3, readPages: 10, readPoints: 3,
-  stepTarget: 10000, sleepTarget: 7, naamTarget: 1000,
+  stepTarget: 10000, sleepTarget: 7, naamTarget: 1000, born: 2007, protein: 100,
   exams: {
     sem3: { name: 'Semester 3 exams', from: '2026-12-27', to: '2027-01-22' },
     sem4: { name: 'Semester 4 end-terms', from: '2027-05-24', to: '2027-06-05' },

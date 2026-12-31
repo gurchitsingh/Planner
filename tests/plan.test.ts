@@ -155,6 +155,9 @@ test('appointments come out in order, with running ones first', () => {
   doc = applyOps(doc, [{ p: ['events', 'late'], v: { title: 'Late', date: '2027-03-16', time: '18:00' } }, { p: ['events', 'early'], v: { title: 'Early', date: '2027-03-16', time: '09:00' } }]);
   const list = allEvents(doc, '2027-03-16');
   assert.deepEqual(upcoming(list, '2027-03-16', 3).map((e) => e.title), ['Semester 4 mid-terms', 'Early', 'Late']);
+  const edited = applyOps(doc, [{ p: ['events', 'early'], v: { title: 'Moved', date: '2027-03-17' } }]);
+  const updated = allEvents(edited, '2027-03-16');
+  assert.deepEqual(updated.filter(e => e.id === 'early'), [{ id: 'early', own: true, title: 'Moved', date: '2027-03-17' }]);
   assert.equal(eventsOn(list, '2027-03-19').length, 0);
   assert.ok(upcoming(list, '2027-08-20', 5).some((e) => e.id === 'cfa-exam'));
 });

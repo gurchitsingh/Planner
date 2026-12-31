@@ -2,8 +2,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { commas } from '../lib/commas.ts';
 import { addDays, fmt, rangeOf } from '../lib/dates.ts';
-import { SLEEP_GOAL, targetsFor } from '../lib/diet.ts';
+import { targetsFor } from '../lib/diet.ts';
 import { MACROS, MICROS, NUTRIENTS, type Food, type Nutrient } from '../lib/food.ts';
+import { settingsFor } from '../lib/plan.ts';
 import { DayBar, FormTop, Meter, NumberBox, Remove, Ring, num, typed, type ViewProps } from './ui.tsx';
 
 type Draft = { date: string; food: Food; read: boolean; add?: boolean };
@@ -14,6 +15,11 @@ function Field({ n, value }: { n: Nutrient; value?: number }) {
 }
 
 /** Calories, macros and micros for each day, read from a PDF or typed in. */
+const bedtime = (wake: string, hours: number) => {
+  const [h, m] = wake.split(':').map(Number), at = (((h * 60 + m - hours * 60) % 1440) + 1440) % 1440, hour = Math.floor(at / 60), min = Math.round(at % 60);
+  return `${hour % 12 || 12}${min ? `:${String(min).padStart(2, '0')}` : ''} ${hour < 12 ? 'am' : 'pm'}`;
+};
+
 export default function Nutrition({ doc, today, change }: ViewProps) {
   const [date, setDate] = useState(today);
   useEffect(() => setDate(today), [today]);
@@ -22,6 +28,7 @@ export default function Nutrition({ doc, today, change }: ViewProps) {
   const [error, setError] = useState('');
   const all = doc.food ?? {}, food = all[date];
   const targets = targetsFor(doc, date);
+  const { sleepTarget, wakeTime } = settingsFor(doc, date);
   const aim = new Map(targets?.aims.map((a) => [a.id, a]));
   const micros = MICROS.filter((n) => targets ? aim.has(n.id) : food?.[n.id] !== undefined);
   const slept = Number(doc.days[date]?.sleep) || 0;
@@ -105,9 +112,9 @@ export default function Nutrition({ doc, today, change }: ViewProps) {
         <div className="b">
           <section className="glass centered sleep">
             <h2>Sleep</h2>
-            <div className="edit"><NumberBox label="Hours slept" value={slept || undefined} empty onSave={(v) => change([{ p: ['days', date, 'sleep'], v: v === null ? null : Math.min(24, v) }])} /><span>of {SLEEP_GOAL} h</span></div>
-            <Meter part={Math.min(1, slept / SLEEP_GOAL)} />
-            <p>Asleep by 8 pm for a 4:00 wake-up</p>
+            <div className="edit"><NumberBox label="Hours slept" value={slept || undefined} empty onSave={(v) => change([{ p: ['days', date, 'sleep'], v: v === null ? null : Math.min(24, v) }])} /><span>of {sleepTarget} h</span></div>
+            <Meter part={Math.min(1, slept / sleepTarget)} />
+            <p>Asleep by {bedtime(wakeTime, sleepTarget)} for a {wakeTime.replace(/^0/, '')} wake-up</p>
           </section>
           <section className="glass">
             <div className="head"><h2>Last 7 days</h2>{seen.length > 0 && <p>{num(seen.reduce((n, x) => n + x.kcal, 0) / seen.length, 0)} a day</p>}</div>
