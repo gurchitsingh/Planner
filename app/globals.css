@@ -287,3 +287,7 @@ form > h1 { text-align: center; }
 .topic { grid-template-columns: minmax(0, 1fr) auto; }
 .topic h3, .moves b { overflow-wrap: anywhere; }
 .night-format { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; } .media-history { margin-top: 16px; overflow-wrap: anywhere; } .media-history p { margin-top: 8px; }
+
+.water-log { padding-block: 16px; border-top: 1px solid var(--line); }
+.water-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.water-buttons > .second { flex: 1 0 68px; width: auto; padding-inline: 4px; margin: 0; }

@@ -15,7 +15,7 @@ import { applyOps, validOps } from '../lib/ops.ts';
 
 const near = (a: number | null, b: number) => assert.ok(a !== null && Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
 const allParts = Object.fromEntries(PAATH_PARTS.map(([id]) => [id, true]));
-const full = { wake: true, parts: allParts, cfa: 5, modelling: 5, exam: 5, app: true, calls: 15, gym: 'done', steps: 10000, sleep: 7, rehras: true, naam: 1000, nightpaath: true };
+const full = { gurudwara: true, wake: true, parts: allParts, cfa: 5, modelling: 5, exam: 5, app: true, calls: 15, gym: 'done', steps: 10000, sleep: 7, rehras: true, naam: 1000, nightpaath: true };
 const pts = (d: string) => Object.fromEntries(planFor(seedDoc(), d).tasks.map((t) => [t.id, t.points]));
 
 test('every day of the year is worth exactly 100 points', () => {
@@ -304,7 +304,7 @@ test('ideal: everything done is 10, 80% is 8, and extra of one thing hides nothi
   const jan = idealFor(doc, month('01'), '2027-02-01');
   assert.deepEqual(jan.aims.map((a) => a.id).sort(), ['calls', 'cfa', 'content', 'exam', 'gurudwara', 'gym', 'naam', 'nightpaath', 'paath', 'rehras', 'sleep', 'steps', 'wake']);
   assert.equal(jan.aims.find((a) => a.id === 'exam')!.target, 110); // 22 exam days of 5 hours
-  assert.equal(jan.aims.find((a) => a.id === 'gym')!.target, 17);
+  assert.equal(jan.aims.find((a) => a.id === 'gym')!.target, 16);
   // 24 of 30 days done in full in April is close to 8
   const apr = seedDoc(); perfect(apr, '04');
   for (const d of ['05', '10', '15', '20', '25', '30']) { delete apr.days['2027-04-' + d]; delete apr.content!['c2027-04-' + d]; }
@@ -369,12 +369,12 @@ test('Coming up shows all active events or two future events in order', () => {
 
 test('January gym break keeps exam study and the daily points budget', () => {
   const doc = seedDoc();
-  for (const day of ['04', '05', '06', '07', '08']) {
+  for (const day of ['01', '02', '03', '04', '05', '06', '07', '08']) {
     const plan = planFor(doc, '2027-01-' + day);
     assert.equal(plan.total, 100);
     assert.ok(plan.tasks.some(t => t.id === 'exam'));
     assert.equal(plan.tasks.some(t => t.id === 'gym'), day === '08');
-    assert.equal(plan.tasks.some(t => t.id === 'gurudwara'), day === '04');
+    assert.equal(plan.tasks.some(t => t.id === 'gurudwara'), day <= '04');
   }
   doc.days['2027-01-04'] = { media: { sample: { kind: 'Podcast', title: 'Episode', minutes: 8, duration: 40 } } };
   assert.equal(readingBonus(doc, '2027-01-04'), defaultSettings.readPoints);

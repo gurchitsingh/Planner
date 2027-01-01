@@ -10,7 +10,7 @@ import { TINTS, partOfDay, tint, type Part } from '../lib/colour.ts';
 import { readingBonus } from '../lib/extras.ts';
 import { SPLITS, monthUpdate, splitFor } from '../lib/gym.ts';
 import Content from './Content.tsx';
-import { ReadingRow, ScreenRow } from './Extras.tsx';
+import { ReadingRow, ScreenRow, WaterRow } from './Extras.tsx';
 import { ComingUp } from './Calendar.tsx';
 import { lastSession, type FocusRun } from './Focus.tsx';
 import { useWay } from './motion.ts';
@@ -143,6 +143,7 @@ function Checklist({ doc, date, change, locked, live, hour, onFocus, way, coming
   const all = (g: Group) => listOf(g).length + (g === 'night' ? 2 : 0);
   const count = (g: Group) => left[g] ? <>{live && g === part && <em>Now</em>}{all(g) - left[g]} of {all(g)}{!wide && ' done'}</> : <><svg className="ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>All done</>;
   const rows = (g: Group) => <ul className="rows">{listOf(g).map((t) => <Row key={t.id} {...{ t, date, doc, change, locked, live, onFocus }} />)}
+    {g === 'allday' && <WaterRow {...{ doc, date, change, locked }} />}
     {g === 'night' && <><ReadingRow {...{ doc, date, change, locked }} /><ScreenRow {...{ doc, date, change, locked }} /></>}</ul>;
   const chosen = open[open.length - 1] ?? part, step = useWay(ORDER.indexOf(chosen));
 

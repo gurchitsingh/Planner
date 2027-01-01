@@ -92,6 +92,17 @@ export function ReadingRow({ doc, date, change, locked }: Props) {
   );
 }
 
+export function WaterRow({ doc, date, change, locked }: Props) {
+  const total = Object.values(doc.days[date]?.water ?? {}).reduce((sum, ml) => sum + ml, 0);
+  return <li className="water-log">
+    <h3>Water intake</h3><p aria-live="polite">{total.toLocaleString()} ml today</p>
+    <div className="water-buttons">{[500, 750, 1000].map(ml => <button key={ml} className="second" disabled={locked}
+      onClick={() => change([{ p: ['days', date, 'water', newId()], v: ml }])}>
+      {ml === 1000 ? '+1 L' : '+' + ml + ' ml'}
+    </button>)}</div>
+  </li>;
+}
+
 export function ScreenRow({ doc, date, change, locked }: Props) {
   const v = doc.days[date]?.screen, earned = baseScore(doc, date), cost = screenCost(doc, date, earned);
   const total = Math.round((v ?? 0) * 60), h = Math.floor(total / 60), m = total % 60;

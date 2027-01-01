@@ -26,7 +26,7 @@ export type Settings = {
   appMonths: string[];
   cfaExamDate: string;
 };
-export type DayLog = Partial<Record<TaskId, boolean | number | string>> & { media?: Record<string, { kind: "X" | "Podcast"; title: string; minutes: number; duration?: number }>; parts?: Record<string, boolean>; screen?: number; read?: Record<string, number>; diary?: Record<string, string>; answers?: Record<string, string>; focus?: Record<string, number> };
+export type DayLog = Partial<Record<TaskId, boolean | number | string>> & { water?: Record<string, number>; media?: Record<string, { kind: "X" | "Podcast"; title: string; minutes: number; duration?: number }>; parts?: Record<string, boolean>; screen?: number; read?: Record<string, number>; diary?: Record<string, string>; answers?: Record<string, string>; focus?: Record<string, number> };
 export type Goal = { name: string; start: number; current: number; target: number; unit: string; hint: string };
 export type Topic = { name: string; order: number; stage: number };
 export const STAGES = ['Not started', 'Studied', 'Revised', 'Exam-ready'];
@@ -126,8 +126,8 @@ export function planFor(doc: Doc, date: string): DayPlan {
     { id: 'sleep', name: 'Sleep', points: p.sleep, group: 'morning', kind: 'amount', target: s.sleepTarget, step: 0.5, unit: 'hours', hint: '6 hours is the minimum' },
     { id: 'paath', name: 'Morning meditation and paath', points: p.paath, group: 'morning', kind: 'parts' },
   ];
-  if (date === '2027-01-04') tasks.push({ id: 'gurudwara', name: 'Gurudwara', points: p.gym, group: 'morning', kind: 'tick' });
-  else if (date < '2027-01-04' || date > '2027-01-07') tasks.push({ id: 'gym', name: 'Gym', points: p.gym, group: 'morning', kind: 'gym' });
+  if (date >= '2027-01-01' && date <= '2027-01-04') tasks.push({ id: 'gurudwara', name: 'Gurudwara', points: p.gym, group: 'morning', kind: 'tick' });
+  else if (date < '2027-01-01' || date > '2027-01-07') tasks.push({ id: 'gym', name: 'Gym', points: p.gym, group: 'morning', kind: 'gym' });
   if (exam) {
     tasks.push({ id: 'exam', name: 'Exam study', points: p.cfa + p.app + p.calls, group: 'free', kind: 'amount', target: s.examHours, step: 0.5, unit: 'hours' });
   } else {
