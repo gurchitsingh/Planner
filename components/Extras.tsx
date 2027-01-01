@@ -112,6 +112,10 @@ export function WaterRow({ doc, date, change, locked }: Props) {
       <TickIcon done={done} part={Math.min(total / WATER_GOAL_ML, 1)} />
     </span>
     <div className="what"><h3>Water intake</h3><p aria-live="polite">{label}</p></div>
+    <span className="water-level" aria-hidden="true">
+      <i style={{ height: Math.min(total / WATER_GOAL_ML * 100, 100) + '%' }} />
+      <b>{Math.min(100, Math.floor(total / WATER_GOAL_ML * 100))}%</b>
+    </span>
     <div className="water-buttons">{[500, 750, 1000].map(ml => <button key={ml} className="second" disabled={locked}
       onClick={() => change([{ p: ['days', date, 'water', newId()], v: ml }])}>
       {ml === 1000 ? '+1 L' : '+' + ml + ' ml'}
