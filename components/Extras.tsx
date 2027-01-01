@@ -99,11 +99,10 @@ export function WaterRow({ doc, date, change, locked }: Props) {
   const [editing, setEditing] = useState(false);
   const total = waterTotal(doc, date), done = total >= WATER_GOAL_ML;
   const label = (total / 1000).toLocaleString() + ' L of 3 L';
-  const save = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const raw = new FormData(e.currentTarget).get('ml'), ml = Number(raw);
-    if (locked || !raw || !Number.isSafeInteger(ml) || ml < 0) return;
-    if (ml !== total) change([{ p: ['days', date, 'water'], v: { [newId()]: ml } }]);
+  const finish = (input: HTMLInputElement) => {
+    const ml = input.valueAsNumber;
+    if (!locked && input.validity.valid && Number.isSafeInteger(ml) && ml !== total)
+      change([{ p: ['days', date, 'water'], v: { [newId()]: ml } }]);
     setEditing(false);
   };
   return <li className={done ? 'row done' : 'row'}>
@@ -111,7 +110,12 @@ export function WaterRow({ doc, date, change, locked }: Props) {
       aria-valuenow={Math.min(total, WATER_GOAL_ML)} aria-valuetext={label}>
       <TickIcon done={done} part={Math.min(total / WATER_GOAL_ML, 1)} />
     </span>
-    <div className="what"><h3>Water intake</h3><p aria-live="polite">{label}</p></div>
+    <div className="what"><h3>Water intake</h3><div className="water-amount">
+      {editing ? <label><input type="number" inputMode="numeric" aria-label="Daily water total in milliliters" min="0" step="1" required autoFocus
+        defaultValue={total} onFocus={e => e.target.select()} onBlur={e => finish(e.currentTarget)}
+        onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setEditing(false); }} /> ml</label>
+        : <button disabled={locked} aria-label={`Edit water intake, ${total} milliliters`} onClick={() => setEditing(true)}>{(total / 1000).toLocaleString()} L</button>}
+      <span>of 3 L</span></div></div>
     <span className="water-level" aria-hidden="true">
       <i style={{ height: Math.min(total / WATER_GOAL_ML * 100, 100) + '%' }} />
       <b>{Math.min(100, Math.floor(total / WATER_GOAL_ML * 100))}%</b>
@@ -119,11 +123,7 @@ export function WaterRow({ doc, date, change, locked }: Props) {
     <div className="water-buttons">{[500, 750, 1000].map(ml => <button key={ml} className="second" disabled={locked}
       onClick={() => change([{ p: ['days', date, 'water', newId()], v: ml }])}>
       {ml === 1000 ? '+1 L' : '+' + ml + ' ml'}
-    </button>)}<button className="second" aria-label="Edit water intake" aria-expanded={editing} disabled={locked} onClick={() => setEditing(!editing)}>Edit</button></div>
-    {editing && <form className="stack water-editor" onSubmit={save}>
-      <label>Daily total (ml)<input name="ml" type="number" inputMode="numeric" min="0" step="1" required autoFocus defaultValue={total} onFocus={e => e.target.select()} /></label>
-      <div className="two"><button className="main">Save</button><button type="button" className="second" onClick={() => setEditing(false)}>Cancel</button></div>
-    </form>}
+    </button>)}</div>
   </li>;
 }
 
