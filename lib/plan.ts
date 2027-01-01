@@ -8,7 +8,7 @@ import { splitFor, type Split } from './gym.ts';
 
 export type TaskId =
   | 'wake' | 'paath' | 'cfa' | 'modelling' | 'exam' | 'app' | 'calls'
-  | 'gym' | 'steps' | 'sleep' | 'rehras' | 'naam' | 'nightpaath';
+  | 'gurudwara' | 'gym' | 'steps' | 'sleep' | 'rehras' | 'naam' | 'nightpaath';
 export type Span = { name: string; from: string; to: string };
 export type Settings = {
   startDate: string;
@@ -26,7 +26,7 @@ export type Settings = {
   appMonths: string[];
   cfaExamDate: string;
 };
-export type DayLog = Partial<Record<TaskId, boolean | number | string>> & { parts?: Record<string, boolean>; screen?: number; read?: Record<string, number>; diary?: Record<string, string>; answers?: Record<string, string>; focus?: Record<string, number> };
+export type DayLog = Partial<Record<TaskId, boolean | number | string>> & { media?: Record<string, { kind: "X" | "Podcast"; title: string; minutes: number; duration?: number }>; parts?: Record<string, boolean>; screen?: number; read?: Record<string, number>; diary?: Record<string, string>; answers?: Record<string, string>; focus?: Record<string, number> };
 export type Goal = { name: string; start: number; current: number; target: number; unit: string; hint: string };
 export type Topic = { name: string; order: number; stage: number };
 export const STAGES = ['Not started', 'Studied', 'Revised', 'Exam-ready'];
@@ -125,8 +125,9 @@ export function planFor(doc: Doc, date: string): DayPlan {
     { id: 'wake', name: 'Wake at Amrit Vela', points: p.wake, group: 'morning', kind: 'tick', hint: `By ${s.wakeTime}` },
     { id: 'sleep', name: 'Sleep', points: p.sleep, group: 'morning', kind: 'amount', target: s.sleepTarget, step: 0.5, unit: 'hours', hint: '6 hours is the minimum' },
     { id: 'paath', name: 'Morning meditation and paath', points: p.paath, group: 'morning', kind: 'parts' },
-    { id: 'gym', name: 'Gym', points: p.gym, group: 'morning', kind: 'gym' },
   ];
+  if (date === '2027-01-04') tasks.push({ id: 'gurudwara', name: 'Gurudwara', points: p.gym, group: 'morning', kind: 'tick' });
+  else if (date < '2027-01-04' || date > '2027-01-07') tasks.push({ id: 'gym', name: 'Gym', points: p.gym, group: 'morning', kind: 'gym' });
   if (exam) {
     tasks.push({ id: 'exam', name: 'Exam study', points: p.cfa + p.app + p.calls, group: 'free', kind: 'amount', target: s.examHours, step: 0.5, unit: 'hours' });
   } else {
@@ -151,6 +152,16 @@ export function planFor(doc: Doc, date: string): DayPlan {
     { id: 'rehras', name: 'Rehras Sahib', points: p.rehras, group: 'evening', kind: 'tick' },
     { id: 'nightpaath', name: 'Night paath', points: p.nightpaath, group: 'night', kind: 'tick' },
   );
+  if (date >= '2027-01-05' && date <= '2027-01-07') {
+    const weight = tasks.reduce((n, t) => n + t.points, 0);
+    let cumulative = 0, allocated = 0;
+    for (const task of tasks) {
+      cumulative += weight ? task.points / weight : 1 / tasks.length;
+      const next = Math.round(cumulative * p.gym);
+      task.points += next - allocated;
+      allocated = next;
+    }
+  }
   const mode = exam ? exam.name : afterCfa ? 'Financial modelling' : appMonth ? 'CFA and app month' : 'CFA focus';
   return { mode, exam: !!exam, tasks, total: tasks.reduce((n, t) => n + t.points, 0) };
 }

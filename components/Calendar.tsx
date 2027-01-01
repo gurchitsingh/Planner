@@ -1,7 +1,7 @@
 'use client';
 import { useState, type FormEvent } from 'react';
-import { addDays, fmt, mondayOf, periodOf, rangeOf, shiftPeriod, shortDate } from '../lib/dates.ts';
-import { allEvents, eventsOn, upcoming, type Listed } from '../lib/events.ts';
+import { addDays, daysUntil, fmt, mondayOf, periodOf, rangeOf, shiftPeriod, shortDate } from '../lib/dates.ts';
+import { allEvents, eventsOn, comingUp, type Listed } from '../lib/events.ts';
 import { settingsFor } from '../lib/plan.ts';
 import { Cols, FormTop, Remove, newId, type ViewProps } from './ui.tsx';
 
@@ -11,7 +11,7 @@ const when = (e: Listed, today: string) => [
   e.time ? clock12(e.time) : '', e.to && e.to !== e.date ? `until ${shortDate(e.to)}` : '', e.place ?? '',
 ].filter(Boolean).join(', ');
 
-export function Agenda({ list, today, onEdit, onRemove }: { list: Listed[]; today: string; onEdit?: (e: Listed) => void; onRemove?: (id: string) => void }) {
+export function Agenda({ list, today, onEdit, onRemove, countdown }: { list: Listed[]; today: string; onEdit?: (e: Listed) => void; onRemove?: (id: string) => void; countdown?: boolean }) {
   return (
     <ul className="agenda">{list.map((e) => (
       <li key={e.id}>
@@ -19,6 +19,7 @@ export function Agenda({ list, today, onEdit, onRemove }: { list: Listed[]; toda
         <div><div className="appointment-title"><h3>{e.title}</h3>
           {onEdit && <button className="link" aria-label={`Edit ${e.title}`} onClick={() => onEdit(e)}>Edit</button>}
         </div>{when(e, today) && <p>{when(e, today)}</p>}
+        {countdown && <span className="days-left">{e.date <= today ? 'Today' : daysUntil(today, e.date) === 1 ? '1 day left' : daysUntil(today, e.date) + ' days left'}</span>}
         {e.own && onRemove && <Remove what={e.title} onClick={() => onRemove(e.id)} />}</div>
       </li>))}</ul>
   );
@@ -89,9 +90,9 @@ export function ComingUp({ doc, today, change, onCalendar }: ViewProps & { onCal
   if (editing && !editing.own) return <ExamForm {...{ doc, today, change }} event={editing} close={() => setEditing(undefined)} />;
   if (adding || editing) return <EventForm date={editing?.date ?? today} event={editing} change={change}
     onDone={() => { setAdding(false); setEditing(undefined); }} />;
-  const next = upcoming(allEvents(doc, today), today, 3);
+  const next = comingUp(allEvents(doc, today), today);
   return <>
-    {next.length ? <Agenda list={next} today={today} onEdit={setEditing} /> : <p>Nothing coming up.</p>}
+    {next.length ? <Agenda countdown list={next} today={today} onEdit={setEditing} /> : <p>Nothing coming up.</p>}
     <div className="two"><button className="second" onClick={() => setAdding(true)}>Add</button><button className="second" onClick={onCalendar}>See month</button></div>
     <CalendarEditor {...{ doc, today, change }} />
   </>;

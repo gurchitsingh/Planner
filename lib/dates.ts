@@ -8,6 +8,7 @@ export function todayLocal(now = new Date()): string {
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
 }
 export const addDays = (d: string, n: number) => fromMs(toMs(d) + n * DAY);
+export const daysUntil = (today: string, date: string) => Math.max(0, (toMs(date) - toMs(today)) / DAY);
 export const weekday = (d: string) => new Date(toMs(d)).getUTCDay(); // 0 = Sunday
 export const mondayOf = (d: string) => addDays(d, -((weekday(d) + 6) % 7));
 export function rangeOf(from: string, to: string): string[] {

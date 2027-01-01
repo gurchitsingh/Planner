@@ -17,6 +17,10 @@ export function allEvents(doc: Doc, today: string): Listed[] {
 }
 const end = (e: Event) => e.to ?? e.date;
 export const eventsOn = (list: Listed[], d: string) => list.filter((e) => e.date <= d && end(e) >= d);
+export function comingUp(list: Listed[], today: string) {
+  const current = eventsOn(list, today);
+  return current.length ? current : upcoming(list, today, 2);
+}
 /** Next ones first. Something already running counts from today. */
 export const upcoming = (list: Listed[], today: string, n: number) =>
   list.filter((e) => end(e) >= today)

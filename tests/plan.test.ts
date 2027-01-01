@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { contentWeeks } from '../lib/content.ts';
 import { dialMinutes, focusAt, fullTime, maxBreaks } from '../lib/focus.ts';
-import { bookFor, reading } from '../lib/extras.ts';
-import { allEvents, eventsOn, upcoming } from '../lib/events.ts';
+import { bookFor, reading, readingBonus } from '../lib/extras.ts';
+import { allEvents, eventsOn, upcoming, comingUp } from '../lib/events.ts';
 import { canRestart, goalsOn, incomeIn, paydays } from '../lib/money.ts';
 import { monthUpdate, movesFor, splitFor, standing } from '../lib/gym.ts';
 import { activity, dayStreak, habitStreak } from '../lib/activity.ts';
@@ -302,9 +302,9 @@ test('ideal: everything done is 10, 80% is 8, and extra of one thing hides nothi
   for (const m of ['01', '02', '03', '04', '05', '06']) perfect(doc, m);
   for (const m of ['01', '02', '03', '04', '05', '06']) near(idealScore(doc, month(m), '2027-07-01'), 100);
   const jan = idealFor(doc, month('01'), '2027-02-01');
-  assert.deepEqual(jan.aims.map((a) => a.id).sort(), ['calls', 'cfa', 'content', 'exam', 'gym', 'naam', 'nightpaath', 'paath', 'rehras', 'sleep', 'steps', 'wake']);
+  assert.deepEqual(jan.aims.map((a) => a.id).sort(), ['calls', 'cfa', 'content', 'exam', 'gurudwara', 'gym', 'naam', 'nightpaath', 'paath', 'rehras', 'sleep', 'steps', 'wake']);
   assert.equal(jan.aims.find((a) => a.id === 'exam')!.target, 110); // 22 exam days of 5 hours
-  assert.equal(jan.aims.find((a) => a.id === 'gym')!.target, 21); // weekdays only
+  assert.equal(jan.aims.find((a) => a.id === 'gym')!.target, 17);
   // 24 of 30 days done in full in April is close to 8
   const apr = seedDoc(); perfect(apr, '04');
   for (const d of ['05', '10', '15', '20', '25', '30']) { delete apr.days['2027-04-' + d]; delete apr.content!['c2027-04-' + d]; }
@@ -358,3 +358,25 @@ test('diet: targets follow the logged weight, and a period is rated against them
   const d = dietFor(doc, periodOf('month', '2027-03-01'), '2027-03-03');
   assert.deepEqual([d.logged, d.of, d.score], [1, 2, 91]);
 });
+
+test('Coming up shows all active events or two future events in order', () => {
+  const event = (date: string, to?: string) => ({ date, to, title: date, id: date, own: true });
+  const items = [event('2027-01-02', '2027-01-04'), event('2027-01-04'), event('2027-01-04'), event('2027-01-05')];
+  assert.deepEqual(comingUp(items, '2027-01-04'), items.slice(0, 3));
+  assert.deepEqual(comingUp(items, '2027-01-01'), items.slice(0, 2));
+  assert.deepEqual(comingUp(items, '2027-01-06'), []);
+});
+
+test('January gym break keeps exam study and the daily points budget', () => {
+  const doc = seedDoc();
+  for (const day of ['04', '05', '06', '07', '08']) {
+    const plan = planFor(doc, '2027-01-' + day);
+    assert.equal(plan.total, 100);
+    assert.ok(plan.tasks.some(t => t.id === 'exam'));
+    assert.equal(plan.tasks.some(t => t.id === 'gym'), day === '08');
+    assert.equal(plan.tasks.some(t => t.id === 'gurudwara'), day === '04');
+  }
+  doc.days['2027-01-04'] = { media: { sample: { kind: 'Podcast', title: 'Episode', minutes: 8, duration: 40 } } };
+  assert.equal(readingBonus(doc, '2027-01-04'), defaultSettings.readPoints);
+});
+

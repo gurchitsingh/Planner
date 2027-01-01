@@ -31,18 +31,60 @@ export function AddBook({ date, change }: Pick<Props, 'date' | 'change'>) {
   );
 }
 
+type Medium = 'Book' | 'X' | 'Podcast';
+
+function MediaLog({ doc, date, change, locked, kind }: Props & { kind: 'X' | 'Podcast' }) {
+  const [title, setTitle] = useState('');
+  const history = Object.entries(doc.days).filter(([d]) => d <= date).sort(([a], [b]) => b.localeCompare(a))
+    .flatMap(([day, log]) => Object.entries(log.media ?? {}).filter(([, e]) => e.kind === kind).map(([id, e]) => ({ ...e, day, id })));
+  const matching = history.filter(e => e.title.toLowerCase() === title.trim().toLowerCase());
+  const listened = matching.reduce((n, e) => n + e.minutes, 0);
+  const podcast = kind === 'Podcast';
+  const save = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget), minutes = Number(f.get('minutes')), duration = Number(f.get('duration'));
+    if (locked || !title.trim() || minutes <= 0) return;
+    if (podcast && minutes + listened > duration) {
+      const input = e.currentTarget.elements.namedItem('minutes') as HTMLInputElement;
+      input.setCustomValidity('Logged minutes would exceed the episode duration. Check both numbers.');
+      input.reportValidity(); input.setCustomValidity(''); return;
+    }
+    change([{ p: ['days', date, 'media', newId()], v: { kind, title: title.trim(), minutes, ...(podcast && { duration }) } }]);
+    e.currentTarget.reset(); setTitle('');
+  };
+  return <>
+    {!locked && <form className="stack" onSubmit={save}>
+      <label>{podcast ? 'Podcast or episode name' : 'X article name'}<input list="night-media-titles" maxLength={140} required value={title} onChange={e => setTitle(e.target.value)} /></label>
+      <datalist id="night-media-titles">{[...new Set(history.map(e => e.title))].map(t => <option key={t} value={t} />)}</datalist>
+      {podcast && <label>Total episode duration (min)<input key={matching[0]?.id ?? 'new'} name="duration" type="number" min="1" required defaultValue={matching[0]?.duration} /></label>}
+      {matching.length > 0 && <p>{listened} min previously logged for this {podcast ? 'episode' : 'article'}.</p>}
+      <label>{podcast ? 'Minutes listened this session' : 'Minutes read this session'}<input name="minutes" type="number" min="1" required /></label>
+      <button className="second">Save session</button>
+    </form>}
+    {history.length > 0 && <details className="media-history"><summary>{kind} history · {history.reduce((n, e) => n + e.minutes, 0)} min</summary>
+      {history.map(e => <p key={e.day + e.id}><b>{e.title}</b> · {e.minutes} min{podcast && ` of ${e.duration} min`} · {e.day}
+        {!locked && e.day === date && <Remove what={e.title} onClick={() => change([{ p: ['days', date, 'media', e.id], v: null }])} />}</p>)}
+    </details>}
+  </>;
+}
+
 export function ReadingRow({ doc, date, change, locked }: Props) {
+  const entries = Object.values(doc.days[date]?.media ?? {});
+  const [medium, choose] = useState<Medium>(entries.at(-1)?.kind ?? 'Book');
   const r = bookFor(doc, date), points = settingsFor(doc, date).readPoints;
   const set = (n: number) => change([{ p: ['days', date, 'read', r!.id], v: Math.min(r!.pages - r!.before, Math.max(0, n)) || null }]);
-  const done = !!r && r.goal > 0 && r.today >= Math.min(8, r.goal);
+  const done = entries.length > 0 || !!r && r.goal > 0 && r.today >= Math.min(8, r.goal);
   return (
     <li className={done ? 'row done' : 'row'}>
-      <Tick name="Read before sleep" done={done} part={r ? r.today / Math.max(1, r.goal) : 0} disabled={locked || !r} onClick={() => set(done ? 0 : r!.goal)} />
+      <Tick name="Read before sleep" done={done} part={r ? r.today / Math.max(1, r.goal) : 0} disabled={locked || !r || medium !== 'Book' || entries.length > 0} onClick={() => set(done ? 0 : r!.goal)} />
       <div className="what"><h3>Read before sleep</h3>
-        {!r ? !locked && <AddBook {...{ date, change }} /> : <>
+        <label className="night-format">Activity<select value={medium} onChange={e => choose(e.target.value as Medium)}>
+          <option>Book</option><option>X</option><option>Podcast</option>
+        </select></label>
+        {medium !== 'Book' ? <MediaLog key={medium + date} {...{ doc, date, change, locked, kind: medium }} /> : !r ? !locked && <AddBook {...{ date, change }} /> : <>
           <p className="say">{r.title}</p>
           <p>{r.left === 0 ? `Finished, all ${num(r.pages)} pages.` : r.today ? `Page ${num(r.before + r.today)} of ${num(r.pages)}` : `Tonight: pages ${num(r.before + 1)} to ${num(r.before + r.goal)} of ${num(r.pages)}`}</p>
-          <div className="stepper"><span className="pill"><button aria-label="Fewer pages" disabled={locked || !r.today} onClick={() => set(r.today - 1)}>−</button>
+          <div className="stepper"><span className="pill"><button aria-label="Fewer pages" disabled={locked || !r.today} onClick={() => set(r.today - 1)}>âˆ’</button>
             <NumberBox label="Pages read" value={r.today} onSave={(n) => set(n ?? 0)} /><button aria-label="More pages" disabled={locked || !r.left} onClick={() => set(r.today + 1)}>+</button></span><span>of {r.goal} pages</span></div></>}
       </div>
       <p className="pts"><b>+{num(readingBonus(doc, date))}</b> of {points}</p>
@@ -63,7 +105,7 @@ export function ScreenRow({ doc, date, change, locked }: Props) {
           <NumberBox label="Screen time, minutes" value={v === undefined ? undefined : m} onSave={(n) => set(h, Math.round(n ?? 0))} /><span>min</span></div>
         <p>Free up to {hours(screenLimit(doc, date, earned))}</p>
       </div>
-      <p className="pts"><b>{cost ? `−${num(cost)}` : '0'}</b></p>
+      <p className="pts"><b>{cost ? `âˆ’${num(cost)}` : '0'}</b></p>
     </li>
   );
 }

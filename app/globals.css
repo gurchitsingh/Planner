@@ -280,3 +280,10 @@ form > h1 { text-align: center; }
 @media (min-width: 1000px) { .page:has(> .thoughts) { padding-right: 112px; } }
 @media (min-width: 744px) { .training > .b > .glass:has(h2 + button) { justify-content: center; } .training > .b > .glass:has(h2 + button) > button { margin-top: 16px; } }
 @media (min-width: 744px) { .training > .a > .glass { justify-content: center; } .training > .a > .glass > .split + button:last-child { margin-top: 0; } }
+
+.days-left { display: inline-block; margin-top: 6px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--tile); color: var(--ink); font: var(--xs); }
+.cal + form.stack, .two + form.stack, .inside > p + .form-top, .inside > textarea + .main { margin-top: 16px; }
+.training > .a > .glass > label.line + button:last-child { margin-top: 16px; }
+.topic { grid-template-columns: minmax(0, 1fr) auto; }
+.topic h3, .moves b { overflow-wrap: anywhere; }
+.night-format { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; } .media-history { margin-top: 16px; overflow-wrap: anywhere; } .media-history p { margin-top: 8px; }

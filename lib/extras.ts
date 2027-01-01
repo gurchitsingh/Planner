@@ -38,6 +38,7 @@ export function bookFor(doc: Doc, date: string): Reading | null {
 }
 /** Full bonus from 8 pages, or for the last few pages of a book. */
 export function readingBonus(doc: Doc, date: string): number {
+  if (Object.values(doc.days[date]?.media ?? {}).some(entry => entry.minutes > 0)) return settingsFor(doc, date).readPoints;
   if (!doc.days[date]?.read) return 0;
   const r = bookFor(doc, date);
   return r && r.goal > 0 ? settingsFor(doc, date).readPoints * Math.min(1, r.today / Math.min(8, r.goal)) : 0;
