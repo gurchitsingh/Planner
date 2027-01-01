@@ -288,6 +288,7 @@ form > h1 { text-align: center; }
 .topic h3, .moves b { overflow-wrap: anywhere; }
 .night-format { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; } .media-history { margin-top: 16px; overflow-wrap: anywhere; } .media-history p { margin-top: 8px; }
 
-.what:has(> .water-buttons) > h3 { padding-right: 0; }
-.water-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-.water-buttons > .second { flex: 1 0 68px; width: auto; padding-inline: 4px; margin: 0; }
+.row:has(> .water-buttons) h3 { padding-right: 0; }
+.water-buttons, .water-editor { grid-column: 1 / -1; }
+.water-buttons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.water-buttons > .second { min-width: 0; padding-inline: 0; margin: 0; white-space: nowrap; font: var(--sm); }
