@@ -2,16 +2,19 @@
 import { useState, type FormEvent } from 'react';
 import { TINTS } from '../lib/colour.ts';
 
-import { bookFor, reading, readingBonus, screenCost, screenLimit } from '../lib/extras.ts';
+import { WATER_GOAL_ML, waterTotal, bookFor, reading, readingBonus, screenCost, screenLimit } from '../lib/extras.ts';
 import { baseScore, settingsFor } from '../lib/plan.ts';
 import { Fold, Meter, NumberBox, hours, newId, num, Remove, typed, type ViewProps } from './ui.tsx';
 
 type Props = Pick<ViewProps, 'doc' | 'change'> & { date: string; locked: boolean };
-const Tick = ({ name, done, part = 0, disabled, onClick }: { name: string; done: boolean; part?: number; disabled: boolean; onClick: () => void }) => (
-  <button className="tick" role="checkbox" aria-checked={done ? true : part > 0 ? 'mixed' : false} aria-label={name} disabled={disabled} onClick={onClick}>
+const TickIcon = ({ done, part }: { done: boolean; part: number }) => (
     <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" />
       {!done && part > 0 && <circle className="part" cx="16" cy="16" r="13" pathLength="100" strokeDasharray={`${part * 100} 100`} transform="rotate(-90 16 16)" />}
-      {done && <path d="M10 16.5l4.2 4.2L22.5 12" />}</svg></button>
+      {done && <path d="M10 16.5l4.2 4.2L22.5 12" />}</svg>
+);
+const Tick = ({ name, done, part = 0, disabled, onClick }: { name: string; done: boolean; part?: number; disabled: boolean; onClick: () => void }) => (
+  <button className="tick" role="checkbox" aria-checked={done ? true : part > 0 ? 'mixed' : false} aria-label={name} disabled={disabled} onClick={onClick}>
+    <TickIcon done={done} part={part} /></button>
 );
 
 export function AddBook({ date, change }: Pick<Props, 'date' | 'change'>) {
@@ -93,13 +96,18 @@ export function ReadingRow({ doc, date, change, locked }: Props) {
 }
 
 export function WaterRow({ doc, date, change, locked }: Props) {
-  const total = Object.values(doc.days[date]?.water ?? {}).reduce((sum, ml) => sum + ml, 0);
-  return <li className="water-log">
-    <h3>Water intake</h3><p aria-live="polite">{total.toLocaleString()} ml today</p>
+  const total = waterTotal(doc, date), done = total >= WATER_GOAL_ML;
+  const label = (total / 1000).toLocaleString() + ' L of 3 L';
+  return <li className={done ? 'row done' : 'row'}>
+    <span className="tick" role="progressbar" aria-label="Water intake" aria-valuemin={0} aria-valuemax={WATER_GOAL_ML}
+      aria-valuenow={Math.min(total, WATER_GOAL_ML)} aria-valuetext={label}>
+      <TickIcon done={done} part={Math.min(total / WATER_GOAL_ML, 1)} />
+    </span>
+    <div className="what"><h3>Water intake</h3><p aria-live="polite">{label}</p>
     <div className="water-buttons">{[500, 750, 1000].map(ml => <button key={ml} className="second" disabled={locked}
       onClick={() => change([{ p: ['days', date, 'water', newId()], v: ml }])}>
       {ml === 1000 ? '+1 L' : '+' + ml + ' ml'}
-    </button>)}</div>
+    </button>)}</div></div>
   </li>;
 }
 

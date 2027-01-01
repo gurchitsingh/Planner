@@ -43,3 +43,6 @@ export function readingBonus(doc: Doc, date: string): number {
   const r = bookFor(doc, date);
   return r && r.goal > 0 ? settingsFor(doc, date).readPoints * Math.min(1, r.today / Math.min(8, r.goal)) : 0;
 }
+
+export const WATER_GOAL_ML = 3000;
+export const waterTotal = (doc: Doc, date: string) => Object.values(doc.days[date]?.water ?? {}).reduce((sum, ml) => sum + ml, 0);
