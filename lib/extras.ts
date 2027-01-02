@@ -12,7 +12,7 @@ export function screenCost(doc: Doc, date: string, earned: number): number {
   if (over <= 1) return 0.5;
   if (over <= 2) return 1;
   if (over <= 3) return 3;
-  return 10;
+  return 5;
 }
 
 export type Book = { title: string; pages: number; added: string };

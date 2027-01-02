@@ -176,6 +176,22 @@ export function planFor(doc: Doc, date: string): DayPlan {
       tasks.push({ id: 'diaryDone', name: 'Diary', points: 2, group: 'night', kind: 'tick' });
     }
   }
+  if (date >= '2027-01-02') {
+    const fixed: Partial<Record<TaskId, number>> = { sleep: 7, paath: 10, steps: 10, exam: 40, cfa: 40, modelling: 40, rehras: 3, water: 5, diaryDone: 2 };
+    const rest = tasks.filter(t => fixed[t.id] === undefined);
+    const available = 100 - tasks.reduce((n, t) => n + (fixed[t.id] ?? 0), 0);
+    const weight = rest.reduce((n, t) => n + t.points, 0);
+    let cumulative = 0, allocated = 0;
+    for (const task of tasks) {
+      if (fixed[task.id] !== undefined) task.points = fixed[task.id]!;
+      else {
+        cumulative += weight ? task.points / weight : 1 / rest.length;
+        const next = Math.round(cumulative * available);
+        task.points = next - allocated;
+        allocated = next;
+      }
+    }
+  }
   const mode = exam ? exam.name : afterCfa ? 'Financial modelling' : appMonth ? 'CFA and app month' : 'CFA focus';
   return { mode, exam: !!exam, tasks, total: tasks.reduce((n, t) => n + t.points, 0) };
 }

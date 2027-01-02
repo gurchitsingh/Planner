@@ -22,14 +22,14 @@ test('every day of the year is worth exactly 100 points', () => {
   for (const d of rangeOf('2026-12-27', '2027-12-31')) assert.equal(planFor(seedDoc(), d).total, 100, d);
 });
 test('checklist follows the calendar', () => {
-  assert.equal(pts('2027-01-10').exam, 42);
+  assert.equal(pts('2027-01-10').exam, 40);
   assert.equal(pts('2027-01-10').calls, undefined);
-  assert.equal(pts('2027-01-23').cfa, 32);
-  assert.deepEqual([pts('2027-02-01').cfa, pts('2027-02-01').app], [18, 14]);
-  assert.equal(pts('2027-05-30').exam, 42);
-  assert.deepEqual([pts('2027-07-01').cfa, pts('2027-07-01').app], [32, undefined]);
-  assert.deepEqual([pts('2027-08-23').modelling, pts('2027-08-23').cfa], [32, undefined]);
-  assert.deepEqual([pts('2027-09-01').modelling, pts('2027-09-01').app], [18, 14]);
+  assert.equal(pts('2027-01-23').cfa, 40);
+  assert.deepEqual([pts('2027-02-01').cfa, pts('2027-02-01').app], [40, 7]);
+  assert.equal(pts('2027-05-30').exam, 40);
+  assert.deepEqual([pts('2027-07-01').cfa, pts('2027-07-01').app], [40, undefined]);
+  assert.deepEqual([pts('2027-08-23').modelling, pts('2027-08-23').cfa], [40, undefined]);
+  assert.deepEqual([pts('2027-09-01').modelling, pts('2027-09-01').app], [40, 7]);
 });
 test('long study days ask for 5 hours', () => {
   const t = (d: string) => planFor(seedDoc(), d).tasks.find((x) => x.id === 'cfa')!.target;
@@ -39,20 +39,20 @@ test('long study days ask for 5 hours', () => {
 test('partial credit, full marks and the bonus cap', () => {
   const doc = seedDoc();
   doc.days['2027-02-01'] = { calls: 9 };
-  near(dayScore(doc, '2027-02-01'), 6);
+  near(dayScore(doc, '2027-02-01'), 3);
   doc.days['2027-02-01'] = { sleep: 6 };
-  near(dayScore(doc, '2027-02-01'), 36 / 7);
+  near(dayScore(doc, '2027-02-01'), 6);
   doc.days['2027-02-01'] = { calls: 20 };
-  near(dayScore(doc, '2027-02-01'), 12);
+  near(dayScore(doc, '2027-02-01'), 7);
   doc.days['2027-02-01'] = { ...full, calls: 25 };
   near(dayScore(doc, '2027-02-01'), 100);
   doc.days['2027-02-01'] = { ...full, sleep: 12, steps: -5 };
-  near(dayScore(doc, '2027-02-01'), 91);
+  near(dayScore(doc, '2027-02-01'), 90);
 });
 test('a rest day in the gym plan counts by itself, a missed gym day does not', () => {
   const doc = seedDoc();
   for (const d of rangeOf('2027-02-01', '2027-02-07')) doc.days[d] = { wake: true };
-  assert.deepEqual(rangeOf('2027-02-01', '2027-02-07').map((d) => Math.round(dayScore(doc, d))), [5, 5, 5, 5, 5, 15, 15]);
+  assert.deepEqual(rangeOf('2027-02-01', '2027-02-07').map((d) => Math.round(dayScore(doc, d))), [2, 2, 2, 2, 2, 7, 7]);
   delete doc.days['2027-02-06'];
   assert.equal(dayScore(doc, '2027-02-06'), 0);
 });
@@ -82,8 +82,8 @@ test('new settings never change earlier scores', () => {
   let doc = seedDoc();
   doc.days['2027-02-01'] = { wake: true };
   doc = applyOps(doc, [{ p: ['settings', '2027-02-02'], v: { ...defaultSettings, points: { ...defaultSettings.points, wake: 50 } } }]);
-  near(dayScore(doc, '2027-02-01'), 5);
-  assert.equal(planFor(doc, '2027-02-02').tasks[0].points, 32);
+  near(dayScore(doc, '2027-02-01'), 2);
+  assert.equal(planFor(doc, '2027-02-02').tasks[0].points, 12);
 });
 test('periods step across the year', () => {
   assert.equal(shiftPeriod(periodOf('quarter', '2027-05-05'), 1).key, 'q2027-3');
@@ -121,8 +121,8 @@ test('Sunday review finds what to fix, trends, patterns and the cost of not fixi
   assert.equal(r.days, 6);
   assert.deepEqual(r.fix.slice(0, 2).map((h) => h.id), ['cfa', 'calls']);
   assert.ok(r.worse.some((h) => h.id === 'calls') && !r.better.length);
-  near(r.fix[1].lostPerDay, 40 / 6);
-  assert.match(r.avoid[0], /slept under 6 hours.*28 points lower \(4 days against 9\)/);
+  near(r.fix[1].lostPerDay, 20 / 6);
+  assert.match(r.avoid[0], /slept under 6 hours.*45 points lower \(4 days against 9\)/);
   assert.match(r.fix[0].future, /CFA exam with about [\d,]+ of the [\d,]+ study hours/);
   assert.match(r.fix[1].future, /fewer calls by the end of the year/);
 });
@@ -200,8 +200,8 @@ test('content adds bonus points on its day: 5 for the first in a week, 2 for the
 test('screen time takes points off as Gurchit set them', () => {
   const doc = seedDoc(), d = '2027-02-01';
   const at = (h: number, log: object) => { doc.days[d] = { ...log, screen: h }; return dayScore(doc, d); };
-  for (const [h, score] of [[2.5, 100], [3, 100], [3.01, 99.5], [4, 99.5], [4.01, 99], [5, 99], [5.01, 97], [6, 97], [6.01, 90], [9, 90]]) near(at(h, full), score);
-  near(at(3, { wake: true, cfa: 2.5, app: true, calls: 15 }), 46.5);
+  for (const [h, score] of [[2.5, 100], [3, 100], [3.01, 99.5], [4, 99.5], [4.01, 99], [5, 99], [5.01, 97], [6, 97], [6.01, 95], [9, 95]]) near(at(h, full), score);
+  near(at(3, { wake: true, cfa: 2.5, app: true, calls: 15 }), 53.5);
   near(at(8, {}), 0);
 });
 test('a book is split into days, and a night of reading adds up to 3 points', () => {
@@ -399,4 +399,19 @@ test('water and diary earn points through logging or manual completion', () => {
   doc.days[date].water = { edited: 3000 };
   near(dayScore(doc, date), 7);
   assert.ok(!planFor(doc, '2027-01-01').tasks.some(t => t.id === 'water' || t.id === 'diaryDone'));
+});
+
+test('requested task points and the screen time deduction', async () => {
+  const { screenCost } = await import('../lib/extras.ts');
+  for (const date of ['2027-01-02', '2027-01-05', '2027-01-08', '2027-02-01']) {
+    const plan = planFor(seedDoc(), date);
+    assert.equal(plan.total, 100);
+    const points = Object.fromEntries(plan.tasks.map(t => [t.id, t.points]));
+    assert.deepEqual([points.sleep, points.paath, points.steps, points.exam ?? points.cfa, points.rehras], [7, 10, 10, 40, 3]);
+  }
+  const doc = seedDoc(), date = '2027-02-01';
+  for (const [extra, cost] of [[0, 0], [0.1, 0.5], [1, 0.5], [1.1, 1], [2, 1], [2.1, 3], [3, 3], [3.1, 5]]) {
+    doc.days[date] = { screen: 3 + extra };
+    assert.equal(screenCost(doc, date, 100), cost);
+  }
 });
