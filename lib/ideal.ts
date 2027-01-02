@@ -10,7 +10,7 @@ export type Ideal = { score: number | null; aims: Aim[]; running: boolean };
 
 const amountOn = (doc: Doc, d: string, t: Task) => {
   if (t.kind !== 'amount') return t.kind === 'gym' ? Number(doc.days[d]?.gym === 'done') : taskFraction(doc, d, t);
-  const n = Math.max(0, Number(doc.days[d]?.[t.id]) || 0);
+  const n = Math.max(0, Number(doc.days[d]?.[t.id as Exclude<typeof t.id, 'water'>]) || 0);
   return t.id === 'sleep' ? Math.min(n, t.target!) : n; // a long night does not make up for a short one
 };
 

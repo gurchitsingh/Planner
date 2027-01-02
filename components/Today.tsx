@@ -40,7 +40,7 @@ function Row({ t, date, doc, change, locked, live, onFocus }: Pick<Openers, 'onF
   const log = doc.days[date] ?? {};
   const part = taskFraction(doc, date, t);
   const set = (v: unknown) => change([{ p: ['days', date, t.id], v }]);
-  const value = Number(log[t.id]) || 0;
+  const value = Number(log[t.id as Exclude<typeof t.id, 'water'>]) || 0;
   const split = splitFor(doc, date), rest = t.kind === 'gym' && split === 'rest';
   const done = part >= 1;
 
@@ -50,7 +50,8 @@ function Row({ t, date, doc, change, locked, live, onFocus }: Pick<Openers, 'onF
       change(PAATH_PARTS.map(([id]) => ({ p: ['days', date, 'parts', id], v: all ? null : true })));
     } else if (t.kind === 'amount') set(done ? null : t.target);
     else if (t.kind === 'gym') set(log.gym ? null : 'done');
-    else set(log[t.id] ? null : true);
+    else if (t.id === 'diaryDone') set(log.diaryDone ? null : true);
+    else set(log[t.id as Exclude<typeof t.id, 'water'>] ? null : true);
   };
   const bump = (d: number) => { const n = Math.max(0, Number((value + d).toFixed(2))); set(n || null); };
   const answer = t.ask && log.answers?.[t.ask.id];
@@ -119,7 +120,7 @@ const leftIn = (doc: ViewProps['doc'], date: string, tasks: Task[]) => tasks.fil
 /** Opens the part of the day it is now. A part closes itself once everything in it is done, and the next one with something left opens. */
 function Checklist({ doc, date, change, locked, live, hour, onFocus, way, coming, content, map }: Pick<ViewProps, 'doc' | 'change'> & Pick<Openers, 'onFocus'> & { date: string; locked: boolean; live: boolean; hour: number; way: number; coming: ReactNode; content: ReactNode; map: ReactNode }) {
   const { tasks } = planFor(doc, date);
-  const left = Object.fromEntries(ORDER.map((g) => [g, leftIn(doc, date, tasks.filter((t) => t.group === g)) + Number(g === 'allday' && waterTotal(doc, date) < WATER_GOAL_ML) + (g === 'night' ? extrasLeft(doc, date) : 0)])) as Record<Group, number>;
+  const left = Object.fromEntries(ORDER.map((g) => [g, leftIn(doc, date, tasks.filter((t) => t.group === g)) + Number(g === 'allday' && !tasks.some(t => t.id === 'water') && waterTotal(doc, date) < WATER_GOAL_ML) + (g === 'night' ? extrasLeft(doc, date) : 0)])) as Record<Group, number>;
   /** The part to open: now, else the next one with something left, else an earlier one that was missed. */
   const next = (from: Group) => [...ORDER.slice(ORDER.indexOf(from)), ...ORDER].find((g) => left[g]);
   const part = live ? partOfDay(hour) : 'morning';
@@ -140,10 +141,10 @@ function Checklist({ doc, date, change, locked, live, hour, onFocus, way, coming
 
   const wide = useWide();
   const listOf = (g: Group) => tasks.filter((t) => t.group === g);
-  const all = (g: Group) => listOf(g).length + Number(g === 'allday') + (g === 'night' ? 2 : 0);
+  const all = (g: Group) => listOf(g).length + Number(g === 'allday' && !tasks.some(t => t.id === 'water')) + (g === 'night' ? 2 : 0);
   const count = (g: Group) => left[g] ? <>{live && g === part && <em>Now</em>}{all(g) - left[g]} of {all(g)}{!wide && ' done'}</> : <><svg className="ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>All done</>;
-  const rows = (g: Group) => <ul className="rows">{listOf(g).map((t) => <Row key={t.id} {...{ t, date, doc, change, locked, live, onFocus }} />)}
-    {g === 'allday' && <WaterRow {...{ doc, date, change, locked }} />}
+  const rows = (g: Group) => <ul className="rows">{listOf(g).map((t) => t.id === 'water' ? <WaterRow key={t.id} {...{ doc, date, change, locked }} points={t.points} /> : <Row key={t.id} {...{ t, date, doc, change, locked, live, onFocus }} />)}
+    {g === 'allday' && !tasks.some(t => t.id === 'water') && <WaterRow {...{ doc, date, change, locked }} />}
     {g === 'night' && <><ReadingRow {...{ doc, date, change, locked }} /><ScreenRow {...{ doc, date, change, locked }} /></>}</ul>;
   const chosen = open[open.length - 1] ?? part, step = useWay(ORDER.indexOf(chosen));
 

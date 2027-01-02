@@ -15,21 +15,21 @@ import { applyOps, validOps } from '../lib/ops.ts';
 
 const near = (a: number | null, b: number) => assert.ok(a !== null && Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
 const allParts = Object.fromEntries(PAATH_PARTS.map(([id]) => [id, true]));
-const full = { gurudwara: true, wake: true, parts: allParts, cfa: 5, modelling: 5, exam: 5, app: true, calls: 15, gym: 'done', steps: 10000, sleep: 7, rehras: true, naam: 1000, nightpaath: true };
+const full = { water: { test: 3000 }, diaryDone: true, gurudwara: true, wake: true, parts: allParts, cfa: 5, modelling: 5, exam: 5, app: true, calls: 15, gym: 'done', steps: 10000, sleep: 7, rehras: true, naam: 1000, nightpaath: true };
 const pts = (d: string) => Object.fromEntries(planFor(seedDoc(), d).tasks.map((t) => [t.id, t.points]));
 
 test('every day of the year is worth exactly 100 points', () => {
   for (const d of rangeOf('2026-12-27', '2027-12-31')) assert.equal(planFor(seedDoc(), d).total, 100, d);
 });
 test('checklist follows the calendar', () => {
-  assert.equal(pts('2027-01-10').exam, 45);
+  assert.equal(pts('2027-01-10').exam, 42);
   assert.equal(pts('2027-01-10').calls, undefined);
-  assert.equal(pts('2027-01-23').cfa, 35);
-  assert.deepEqual([pts('2027-02-01').cfa, pts('2027-02-01').app], [20, 15]);
-  assert.equal(pts('2027-05-30').exam, 45);
-  assert.deepEqual([pts('2027-07-01').cfa, pts('2027-07-01').app], [35, undefined]);
-  assert.deepEqual([pts('2027-08-23').modelling, pts('2027-08-23').cfa], [35, undefined]);
-  assert.deepEqual([pts('2027-09-01').modelling, pts('2027-09-01').app], [20, 15]);
+  assert.equal(pts('2027-01-23').cfa, 32);
+  assert.deepEqual([pts('2027-02-01').cfa, pts('2027-02-01').app], [18, 14]);
+  assert.equal(pts('2027-05-30').exam, 42);
+  assert.deepEqual([pts('2027-07-01').cfa, pts('2027-07-01').app], [32, undefined]);
+  assert.deepEqual([pts('2027-08-23').modelling, pts('2027-08-23').cfa], [32, undefined]);
+  assert.deepEqual([pts('2027-09-01').modelling, pts('2027-09-01').app], [18, 14]);
 });
 test('long study days ask for 5 hours', () => {
   const t = (d: string) => planFor(seedDoc(), d).tasks.find((x) => x.id === 'cfa')!.target;
@@ -41,13 +41,13 @@ test('partial credit, full marks and the bonus cap', () => {
   doc.days['2027-02-01'] = { calls: 9 };
   near(dayScore(doc, '2027-02-01'), 6);
   doc.days['2027-02-01'] = { sleep: 6 };
-  near(dayScore(doc, '2027-02-01'), 6);
+  near(dayScore(doc, '2027-02-01'), 36 / 7);
   doc.days['2027-02-01'] = { calls: 20 };
   near(dayScore(doc, '2027-02-01'), 12);
   doc.days['2027-02-01'] = { ...full, calls: 25 };
   near(dayScore(doc, '2027-02-01'), 100);
   doc.days['2027-02-01'] = { ...full, sleep: 12, steps: -5 };
-  near(dayScore(doc, '2027-02-01'), 90);
+  near(dayScore(doc, '2027-02-01'), 91);
 });
 test('a rest day in the gym plan counts by itself, a missed gym day does not', () => {
   const doc = seedDoc();
@@ -83,7 +83,7 @@ test('new settings never change earlier scores', () => {
   doc.days['2027-02-01'] = { wake: true };
   doc = applyOps(doc, [{ p: ['settings', '2027-02-02'], v: { ...defaultSettings, points: { ...defaultSettings.points, wake: 50 } } }]);
   near(dayScore(doc, '2027-02-01'), 5);
-  assert.equal(planFor(doc, '2027-02-02').tasks[0].points, 50);
+  assert.equal(planFor(doc, '2027-02-02').tasks[0].points, 32);
 });
 test('periods step across the year', () => {
   assert.equal(shiftPeriod(periodOf('quarter', '2027-05-05'), 1).key, 'q2027-3');
@@ -122,7 +122,7 @@ test('Sunday review finds what to fix, trends, patterns and the cost of not fixi
   assert.deepEqual(r.fix.slice(0, 2).map((h) => h.id), ['cfa', 'calls']);
   assert.ok(r.worse.some((h) => h.id === 'calls') && !r.better.length);
   near(r.fix[1].lostPerDay, 40 / 6);
-  assert.match(r.avoid[0], /slept under 6 hours.*30 points lower \(4 days against 9\)/);
+  assert.match(r.avoid[0], /slept under 6 hours.*28 points lower \(4 days against 9\)/);
   assert.match(r.fix[0].future, /CFA exam with about [\d,]+ of the [\d,]+ study hours/);
   assert.match(r.fix[1].future, /fewer calls by the end of the year/);
 });
@@ -133,8 +133,8 @@ test('activity map shades each day by how much of it was finished', () => {
   doc.days['2027-02-04'] = { ...full, wake: false };
   doc.days['2027-02-05'] = { wake: true, rehras: true, gym: 'done', nightpaath: true, calls: 15 };
   const at = Object.fromEntries(activity(doc, '2027-02-01', '2027-02-05').map((s) => [s.date, s]));
-  assert.deepEqual(Object.values(at).map((s) => s.level), [4, 1, 0, 3, 2]);
-  assert.deepEqual([at['2027-02-02'].done, at['2027-02-02'].of], [3, 11]);
+  assert.deepEqual(Object.values(at).map((s) => s.level), [4, 1, 0, 3, 1]);
+  assert.deepEqual([at['2027-02-02'].done, at['2027-02-02'].of], [3, 13]);
 });
 test('streaks survive an unfinished today, planned rest and days off the plan', () => {
   const doc = seedDoc();
@@ -201,7 +201,7 @@ test('screen time takes points off as Gurchit set them', () => {
   const doc = seedDoc(), d = '2027-02-01';
   const at = (h: number, log: object) => { doc.days[d] = { ...log, screen: h }; return dayScore(doc, d); };
   for (const [h, score] of [[2.5, 100], [3, 100], [3.5, 99.5], [4, 99], [5, 97], [6, 90], [9, 90]]) near(at(h, full), score);
-  near(at(3, { wake: true, cfa: 2.5, app: true, calls: 15 }), 50 - 0.5); // half a day done: free up to 2.5 hours
+  near(at(3, { wake: true, cfa: 2.5, app: true, calls: 15 }), 46.47);
   near(at(8, {}), 0);
 });
 test('a book is split into days, and a night of reading adds up to 3 points', () => {
@@ -293,7 +293,7 @@ test('ideal: everything done is 10, 80% is 8, and extra of one thing hides nothi
   const perfect = (doc: ReturnType<typeof seedDoc>, m: string, share = 1) => {
     for (const d of rangeOf(month(m).from, month(m).to)) {
       const log: Record<string, unknown> = {};
-      for (const t of planFor(doc, d).tasks) if (t.kind === 'amount') log[t.id] = t.target! * share; else if (t.kind === 'gym') { if (splitFor(doc, d) !== 'rest') log.gym = 'done'; } else if (t.kind === 'parts') log.parts = allParts; else log[t.id] = true;
+      for (const t of planFor(doc, d).tasks) if (t.id === 'water') log.water = { test: 3000 }; else if (t.kind === 'amount') log[t.id] = t.target! * share; else if (t.kind === 'gym') { if (splitFor(doc, d) !== 'rest') log.gym = 'done'; } else if (t.kind === 'parts') log.parts = allParts; else log[t.id] = true;
       doc.days[d] = log;
       if (new Date(d).getUTCDay() === 0) (doc.content ??= {})['c' + d] = { date: d, title: 'x', kind: 'written', where: 'X' };
     }
@@ -302,7 +302,7 @@ test('ideal: everything done is 10, 80% is 8, and extra of one thing hides nothi
   for (const m of ['01', '02', '03', '04', '05', '06']) perfect(doc, m);
   for (const m of ['01', '02', '03', '04', '05', '06']) near(idealScore(doc, month(m), '2027-07-01'), 100);
   const jan = idealFor(doc, month('01'), '2027-02-01');
-  assert.deepEqual(jan.aims.map((a) => a.id).sort(), ['calls', 'cfa', 'content', 'exam', 'gurudwara', 'gym', 'naam', 'nightpaath', 'paath', 'rehras', 'sleep', 'steps', 'wake']);
+  assert.deepEqual(jan.aims.map((a) => a.id).sort(), ['calls', 'cfa', 'content', 'diaryDone', 'exam', 'gurudwara', 'gym', 'naam', 'nightpaath', 'paath', 'rehras', 'sleep', 'steps', 'wake', 'water']);
   assert.equal(jan.aims.find((a) => a.id === 'exam')!.target, 110); // 22 exam days of 5 hours
   assert.equal(jan.aims.find((a) => a.id === 'gym')!.target, 16);
   // 24 of 30 days done in full in April is close to 8
@@ -380,3 +380,22 @@ test('January gym break keeps exam study and the daily points budget', () => {
   assert.equal(readingBonus(doc, '2027-01-04'), defaultSettings.readPoints);
 });
 
+
+test('water and diary earn points through logging or manual completion', () => {
+  const date = '2027-01-02', doc = seedDoc();
+  const plan = planFor(doc, date);
+  assert.equal(plan.total, 100);
+  assert.equal(plan.tasks.find(t => t.id === 'water')?.points, 5);
+  assert.equal(plan.tasks.find(t => t.id === 'diaryDone')?.points, 2);
+  doc.days[date] = { water: { first: 1500 } };
+  near(dayScore(doc, date), 2.5);
+  doc.days[date].diary = { happened: 'A good day' };
+  near(dayScore(doc, date), 4.5);
+  doc.days[date].diary = { happened: '   ' };
+  near(dayScore(doc, date), 2.5);
+  doc.days[date].diaryDone = true;
+  near(dayScore(doc, date), 4.5);
+  doc.days[date].water = { edited: 3000 };
+  near(dayScore(doc, date), 7);
+  assert.ok(!planFor(doc, '2027-01-01').tasks.some(t => t.id === 'water' || t.id === 'diaryDone'));
+});

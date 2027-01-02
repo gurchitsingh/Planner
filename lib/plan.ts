@@ -1,6 +1,6 @@
 import { addDays, rangeOf, weekday, type Period } from './dates.ts';
 import { contentBonus, type Piece } from './content.ts';
-import { readingBonus, screenCost, type Book } from './extras.ts';
+import { readingBonus, screenCost, waterTotal, WATER_GOAL_ML, type Book } from './extras.ts';
 import type { Event } from './events.ts';
 import type { Food } from './food.ts';
 import { goalsOn, type Job } from './money.ts';
@@ -8,7 +8,7 @@ import { splitFor, type Split } from './gym.ts';
 
 export type TaskId =
   | 'wake' | 'paath' | 'cfa' | 'modelling' | 'exam' | 'app' | 'calls'
-  | 'gurudwara' | 'gym' | 'steps' | 'sleep' | 'rehras' | 'naam' | 'nightpaath';
+  | 'water' | 'diaryDone' | 'gurudwara' | 'gym' | 'steps' | 'sleep' | 'rehras' | 'naam' | 'nightpaath';
 export type Span = { name: string; from: string; to: string };
 export type Settings = {
   startDate: string;
@@ -26,7 +26,7 @@ export type Settings = {
   appMonths: string[];
   cfaExamDate: string;
 };
-export type DayLog = Partial<Record<TaskId, boolean | number | string>> & { water?: Record<string, number>; media?: Record<string, { kind: "X" | "Podcast"; title: string; minutes: number; duration?: number }>; parts?: Record<string, boolean>; screen?: number; read?: Record<string, number>; diary?: Record<string, string>; answers?: Record<string, string>; focus?: Record<string, number> };
+export type DayLog = Partial<Record<Exclude<TaskId, 'water'>, boolean | number | string>> & { water?: Record<string, number>; media?: Record<string, { kind: "X" | "Podcast"; title: string; minutes: number; duration?: number }>; parts?: Record<string, boolean>; screen?: number; read?: Record<string, number>; diary?: Record<string, string>; answers?: Record<string, string>; focus?: Record<string, number> };
 export type Goal = { name: string; start: number; current: number; target: number; unit: string; hint: string };
 export type Topic = { name: string; order: number; stage: number };
 export const STAGES = ['Not started', 'Studied', 'Revised', 'Exam-ready'];
@@ -162,6 +162,20 @@ export function planFor(doc: Doc, date: string): DayPlan {
       allocated = next;
     }
   }
+  if (date >= '2027-01-02') {
+    const sum = tasks.reduce((n, t) => n + t.points, 0);
+    if (sum > 0) {
+      let cumulative = 0, allocated = 0;
+      for (const task of tasks) {
+        cumulative += task.points / sum;
+        const next = Math.round(cumulative * 93);
+        task.points = next - allocated;
+        allocated = next;
+      }
+      tasks.push({ id: 'water', name: 'Water intake', points: 5, group: 'allday', kind: 'tick' });
+      tasks.push({ id: 'diaryDone', name: 'Diary', points: 2, group: 'night', kind: 'tick' });
+    }
+  }
   const mode = exam ? exam.name : afterCfa ? 'Financial modelling' : appMonth ? 'CFA and app month' : 'CFA focus';
   return { mode, exam: !!exam, tasks, total: tasks.reduce((n, t) => n + t.points, 0) };
 }
@@ -171,7 +185,9 @@ export function taskFraction(doc: Doc, date: string, t: Task): number {
   const log = doc.days[date];
   if (!log) return 0;
   if (t.kind === 'parts') return PAATH_PARTS.filter(([id]) => log.parts?.[id]).length / PAATH_PARTS.length;
-  const v = log[t.id];
+  if (t.id === 'water') return Math.min(waterTotal(doc, date) / WATER_GOAL_ML, 1);
+  if (t.id === 'diaryDone') return log.diaryDone === true || Object.values(log.diary ?? {}).some(text => typeof text === 'string' && text.trim()) ? 1 : 0;
+  const v = log[t.id as Exclude<TaskId, 'water'>];
   if (t.kind === 'gym') return v === 'done' || (splitFor(doc, date) === 'rest' && Object.keys(doc.days[date] ?? {}).length > 0) ? 1 : 0; // a rest day in the gym plan counts by itself, unless nothing at all was done that day
   if (t.kind === 'amount') return t.target ? Math.min(Math.max(Number(v) || 0, 0) / t.target, 1) : 0;
   return v === true ? 1 : 0;

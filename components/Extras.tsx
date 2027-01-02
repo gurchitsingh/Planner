@@ -95,7 +95,7 @@ export function ReadingRow({ doc, date, change, locked }: Props) {
   );
 }
 
-export function WaterRow({ doc, date, change, locked }: Props) {
+export function WaterRow({ doc, date, change, locked, points }: Props & { points?: number }) {
   const [editing, setEditing] = useState(false);
   const total = waterTotal(doc, date), done = total >= WATER_GOAL_ML;
   const label = (total / 1000).toLocaleString() + ' L of 3 L';
@@ -110,7 +110,7 @@ export function WaterRow({ doc, date, change, locked }: Props) {
       aria-valuenow={Math.min(total, WATER_GOAL_ML)} aria-valuetext={label}>
       <TickIcon done={done} part={Math.min(total / WATER_GOAL_ML, 1)} />
     </span>
-    <div className="what"><h3>Water intake</h3><div className="water-amount">
+    <div className="what"><h3>Water intake</h3>{points !== undefined && <p className="pts"><b>{num(Math.min(total / WATER_GOAL_ML, 1) * points)}</b> of {points}</p>}<div className="water-amount">
       {editing ? <label><input type="number" inputMode="numeric" aria-label="Daily water total in milliliters" min="0" step="1" required autoFocus
         defaultValue={total} onFocus={e => e.target.select()} onBlur={e => finish(e.currentTarget)}
         onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setEditing(false); }} /> ml</label>
