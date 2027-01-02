@@ -69,6 +69,15 @@ p { font: var(--sm); color: var(--soft); }
 .say, .what .say { font: var(--md); color: var(--ink); } .time { font: var(--sm); } .time b { font: var(--lg); font-weight: 700; color: var(--ink); }
 .count-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } .count-in .time { grid-column: 1 / -1; } .count-in .num { margin-right: 8px; width: 80px; font-weight: 600; } .count-in > input { min-width: 0; }
 .parts label { display: flex; align-items: center; gap: 12px; min-height: 48px; } input[type=checkbox] { width: 24px; height: 24px; min-height: 0; accent-color: var(--tint); flex: none; }
+.parts label { position: relative; cursor: pointer; }
+.parts input[type=checkbox] { position: absolute; width: 32px; height: 32px; opacity: 0; }
+.parts label svg { width: 32px; height: 32px; flex: none; }
+.parts label circle { fill: none; stroke: var(--soft); stroke-width: 1.8; transition: fill .2s, stroke .2s; }
+.parts label path { fill: none; stroke: white; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity .2s; }
+.parts input:checked + svg circle { fill: color-mix(in srgb, var(--tint) 42%, transparent); stroke: color-mix(in srgb, var(--tint) 80%, #fff); }
+.parts input:checked + svg path { opacity: 1; }
+.parts input:focus-visible + svg { outline: 3px solid white; outline-offset: 2px; border-radius: 50%; }
+.parts input:disabled + svg { opacity: .5; }
 .answer { width: 100%; text-align: left; } button.answer { min-height: 32px; overflow-wrap: anywhere; } .answer.long { display: grid; gap: 8px; width: calc(100% + 48px); margin: 8px 0 8px -48px; font: var(--sm); color: var(--soft); } .answer.long textarea { min-height: 168px; font: var(--md); }
 .moves { list-style: none; padding: 0; } .moves li { display: grid; padding: 12px 0; border-top: 1px solid var(--line); } .moves b { font-weight: 600; } .moves span { font: var(--sm); color: var(--soft); }
 

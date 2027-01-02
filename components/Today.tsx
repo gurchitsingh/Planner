@@ -81,7 +81,8 @@ function Row({ t, date, doc, change, locked, live, onFocus }: Pick<Openers, 'onF
         {t.kind === 'parts' && open && (
           <ul className="parts">{PAATH_PARTS.map(([id, name]) => (
             <li key={id}><label><input type="checkbox" disabled={locked} checked={!!log.parts?.[id]}
-              onChange={(e) => change([{ p: ['days', date, 'parts', id], v: e.target.checked || null }])} />{name}</label></li>
+              onChange={(e) => change([{ p: ['days', date, 'parts', id], v: e.target.checked || null }])} />
+              <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" /><path d="M10 16.5l4.2 4.2L22.5 12" /></svg>{name}</label></li>
           ))}</ul>
         )}
         {t.kind === 'gym' && <p>{rest ? 'Rest day' : `${SPLITS[split].name} day: ${SPLITS[split].works.toLowerCase()}`}</p>}
