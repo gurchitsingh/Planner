@@ -50,7 +50,6 @@ function Row({ t, date, doc, change, locked, live, onFocus }: Pick<Openers, 'onF
       change(PAATH_PARTS.map(([id]) => ({ p: ['days', date, 'parts', id], v: all ? null : true })));
     } else if (t.kind === 'amount') set(done ? null : t.target);
     else if (t.kind === 'gym') set(log.gym ? null : 'done');
-    else if (t.id === 'diaryDone') set(log.diaryDone ? null : true);
     else set(log[t.id as Exclude<typeof t.id, 'water'>] ? null : true);
   };
   const bump = (d: number) => { const n = Math.max(0, Number((value + d).toFixed(2))); set(n || null); };
@@ -61,7 +60,7 @@ function Row({ t, date, doc, change, locked, live, onFocus }: Pick<Openers, 'onF
 
   return (
     <li className={done ? 'row done' : 'row'}>
-      <button className="tick" role="checkbox" aria-checked={done ? true : part > 0 ? 'mixed' : false} aria-label={t.name} disabled={locked || rest} onClick={tap}>
+      <button className="tick" role="checkbox" aria-checked={done ? true : part > 0 ? 'mixed' : false} aria-label={t.name} disabled={locked || rest || t.id === 'diaryDone'} onClick={tap}>
         <svg viewBox="0 0 32 32" aria-hidden="true">
           <circle cx="16" cy="16" r="13" />
           <circle className="part" cx="16" cy="16" r="13" pathLength="100" strokeDasharray="100 100" strokeDashoffset={100 - Math.min(Math.max(part, 0), 1) * 100} transform="rotate(-90 16 16)" />
@@ -70,6 +69,7 @@ function Row({ t, date, doc, change, locked, live, onFocus }: Pick<Openers, 'onF
       </button>
       <div className="what">
         <h3>{t.name}</h3>
+        {t.id === 'diaryDone' && <p>Write in Library → Diary to complete.</p>}
         {t.ask && !locked && (long ? <label className="answer long">{t.ask.text}
           <Write key={t.ask.id} label={t.ask.text} placeholder="Write as much as you like" value={answer || ''} onSave={(v) => change([{ p: ['days', date, 'answers', t.ask!.id], v }])} /></label>
           : editing || !answer

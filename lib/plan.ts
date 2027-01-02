@@ -186,7 +186,7 @@ export function taskFraction(doc: Doc, date: string, t: Task): number {
   if (!log) return 0;
   if (t.kind === 'parts') return PAATH_PARTS.filter(([id]) => log.parts?.[id]).length / PAATH_PARTS.length;
   if (t.id === 'water') return Math.min(waterTotal(doc, date) / WATER_GOAL_ML, 1);
-  if (t.id === 'diaryDone') return log.diaryDone === true || Object.values(log.diary ?? {}).some(text => typeof text === 'string' && text.trim()) ? 1 : 0;
+  if (t.id === 'diaryDone') return Object.values(log.diary ?? {}).some(text => typeof text === 'string' && text.trim()) ? 1 : 0;
   const v = log[t.id as Exclude<TaskId, 'water'>];
   if (t.kind === 'gym') return v === 'done' || (splitFor(doc, date) === 'rest' && Object.keys(doc.days[date] ?? {}).length > 0) ? 1 : 0; // a rest day in the gym plan counts by itself, unless nothing at all was done that day
   if (t.kind === 'amount') return t.target ? Math.min(Math.max(Number(v) || 0, 0) / t.target, 1) : 0;

@@ -1,8 +1,6 @@
 import { addDays } from './dates.ts';
 import { settingsFor, type Doc } from './plan.ts';
 
-/** Points lost for hours over the day's limit. Straight lines between the steps Gurchit set, and never more than the last one. */
-const STEPS = [[0, 0], [0.5, 0.5], [1, 1], [2, 3], [3, 10]];
 /** The free limit grows with the day: the low one when nothing is done, the high one at a full score. */
 export function screenLimit(doc: Doc, date: string, earned: number): number {
   const s = settingsFor(doc, date);
@@ -11,10 +9,10 @@ export function screenLimit(doc: Doc, date: string, earned: number): number {
 export function screenCost(doc: Doc, date: string, earned: number): number {
   const over = (doc.days[date]?.screen ?? 0) - screenLimit(doc, date, earned);
   if (over <= 0) return 0;
-  const i = STEPS.findIndex(([h]) => over <= h);
-  if (i < 0) return STEPS[STEPS.length - 1][1];
-  const [h0, c0] = STEPS[i - 1], [h1, c1] = STEPS[i];
-  return c0 + ((over - h0) / (h1 - h0)) * (c1 - c0);
+  if (over <= 1) return 0.5;
+  if (over <= 2) return 1;
+  if (over <= 3) return 3;
+  return 10;
 }
 
 export type Book = { title: string; pages: number; added: string };

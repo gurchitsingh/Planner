@@ -15,7 +15,7 @@ import { applyOps, validOps } from '../lib/ops.ts';
 
 const near = (a: number | null, b: number) => assert.ok(a !== null && Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
 const allParts = Object.fromEntries(PAATH_PARTS.map(([id]) => [id, true]));
-const full = { water: { test: 3000 }, diaryDone: true, gurudwara: true, wake: true, parts: allParts, cfa: 5, modelling: 5, exam: 5, app: true, calls: 15, gym: 'done', steps: 10000, sleep: 7, rehras: true, naam: 1000, nightpaath: true };
+const full = { water: { test: 3000 }, diary: { happened: 'Written' }, gurudwara: true, wake: true, parts: allParts, cfa: 5, modelling: 5, exam: 5, app: true, calls: 15, gym: 'done', steps: 10000, sleep: 7, rehras: true, naam: 1000, nightpaath: true };
 const pts = (d: string) => Object.fromEntries(planFor(seedDoc(), d).tasks.map((t) => [t.id, t.points]));
 
 test('every day of the year is worth exactly 100 points', () => {
@@ -200,8 +200,8 @@ test('content adds bonus points on its day: 5 for the first in a week, 2 for the
 test('screen time takes points off as Gurchit set them', () => {
   const doc = seedDoc(), d = '2027-02-01';
   const at = (h: number, log: object) => { doc.days[d] = { ...log, screen: h }; return dayScore(doc, d); };
-  for (const [h, score] of [[2.5, 100], [3, 100], [3.5, 99.5], [4, 99], [5, 97], [6, 90], [9, 90]]) near(at(h, full), score);
-  near(at(3, { wake: true, cfa: 2.5, app: true, calls: 15 }), 46.47);
+  for (const [h, score] of [[2.5, 100], [3, 100], [3.01, 99.5], [4, 99.5], [4.01, 99], [5, 99], [5.01, 97], [6, 97], [6.01, 90], [9, 90]]) near(at(h, full), score);
+  near(at(3, { wake: true, cfa: 2.5, app: true, calls: 15 }), 46.5);
   near(at(8, {}), 0);
 });
 test('a book is split into days, and a night of reading adds up to 3 points', () => {
@@ -293,7 +293,7 @@ test('ideal: everything done is 10, 80% is 8, and extra of one thing hides nothi
   const perfect = (doc: ReturnType<typeof seedDoc>, m: string, share = 1) => {
     for (const d of rangeOf(month(m).from, month(m).to)) {
       const log: Record<string, unknown> = {};
-      for (const t of planFor(doc, d).tasks) if (t.id === 'water') log.water = { test: 3000 }; else if (t.kind === 'amount') log[t.id] = t.target! * share; else if (t.kind === 'gym') { if (splitFor(doc, d) !== 'rest') log.gym = 'done'; } else if (t.kind === 'parts') log.parts = allParts; else log[t.id] = true;
+      for (const t of planFor(doc, d).tasks) if (t.id === 'water') log.water = { test: 3000 }; else if (t.kind === 'amount') log[t.id] = t.target! * share; else if (t.kind === 'gym') { if (splitFor(doc, d) !== 'rest') log.gym = 'done'; } else if (t.kind === 'parts') log.parts = allParts; else if (t.id === 'diaryDone') log.diary = { happened: 'Written' }; else log[t.id] = true;
       doc.days[d] = log;
       if (new Date(d).getUTCDay() === 0) (doc.content ??= {})['c' + d] = { date: d, title: 'x', kind: 'written', where: 'X' };
     }
@@ -394,7 +394,8 @@ test('water and diary earn points through logging or manual completion', () => {
   doc.days[date].diary = { happened: '   ' };
   near(dayScore(doc, date), 2.5);
   doc.days[date].diaryDone = true;
-  near(dayScore(doc, date), 4.5);
+  near(dayScore(doc, date), 2.5);
+  doc.days[date].diary = { learned: 'Learned something' };
   doc.days[date].water = { edited: 3000 };
   near(dayScore(doc, date), 7);
   assert.ok(!planFor(doc, '2027-01-01').tasks.some(t => t.id === 'water' || t.id === 'diaryDone'));
