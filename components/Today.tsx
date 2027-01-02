@@ -63,7 +63,7 @@ function Row({ t, date, doc, change, locked, live, onFocus }: Pick<Openers, 'onF
       <button className="tick" role="checkbox" aria-checked={done ? true : part > 0 ? 'mixed' : false} aria-label={t.name} disabled={locked || rest} onClick={tap}>
         <svg viewBox="0 0 32 32" aria-hidden="true">
           <circle cx="16" cy="16" r="13" />
-          {!done && part > 0 && <circle className="part" cx="16" cy="16" r="13" pathLength="100" strokeDasharray={`${part * 100} 100`} transform="rotate(-90 16 16)" />}
+          <circle className="part" cx="16" cy="16" r="13" pathLength="100" strokeDasharray="100 100" strokeDashoffset={100 - Math.min(Math.max(part, 0), 1) * 100} transform="rotate(-90 16 16)" />
           {done && <path d="M10 16.5l4.2 4.2L22.5 12" />}
         </svg>
       </button>

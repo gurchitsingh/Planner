@@ -9,7 +9,7 @@ import { Fold, Meter, NumberBox, hours, newId, num, Remove, typed, type ViewProp
 type Props = Pick<ViewProps, 'doc' | 'change'> & { date: string; locked: boolean };
 const TickIcon = ({ done, part }: { done: boolean; part: number }) => (
     <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" />
-      {!done && part > 0 && <circle className="part" cx="16" cy="16" r="13" pathLength="100" strokeDasharray={`${part * 100} 100`} transform="rotate(-90 16 16)" />}
+      <circle className="part" cx="16" cy="16" r="13" pathLength="100" strokeDasharray="100 100" strokeDashoffset={100 - Math.min(Math.max(part, 0), 1) * 100} transform="rotate(-90 16 16)" />
       {done && <path d="M10 16.5l4.2 4.2L22.5 12" />}</svg>
 );
 const Tick = ({ name, done, part = 0, disabled, onClick }: { name: string; done: boolean; part?: number; disabled: boolean; onClick: () => void }) => (
